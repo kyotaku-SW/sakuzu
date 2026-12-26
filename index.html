@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18A0B8">
+<meta name="description" content="ケアマネジャーが家族関係図（ジェノグラム）・エコマップ・身体状況図をその場で作り、画像で書き出すためのツール。">
+<style>
+:root{color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font:14px system-ui,sans-serif;background:#F2F7F8}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<title>ケアマネ作図ノート</title>
+<meta name="claude:search" content="介護支援専門員（ケアマネジャー）が訪問先で、家族関係図（ジェノグラム）・エコマップ・身体状況のイラストをその場で作れるツール。人や円をタップで追加し、ドラッグで動かして、続柄や関係性、症状の位置を書き込んでいく。ミントグリーンとチョコレートブラウンを基調にした、丸みのある柔らかい配色。完成した図はPNG画像として書き出せる、福祉・医療現場の簡易作図ノート。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+
+/* 配色は「チョコミント」：ミント（主役・--indigo を流用）／チョコレート色の濃茶（文字・--ink）
+   ／黄色（目立たせたい所だけに使う差し色・--yellow）の3色構成。
+   変数名は旧カラー名のままだが、値はチョコミント配色に総入れ替えしている。 */
+:root{
+  --paper:#F2F7F8; --surface:#FFFFFF; --surface2:#E7F3F5; --sunken:#DAEBEF;
+  --ink:#3A2C20; --ink-soft:#6B5848; --sub:#8C7A6C;
+  --rule:#CFE2E6; --rule-soft:#E3EEF0; --grid:#D6E6E9;
+  --indigo:#18A0B8; --indigo-ink:#117E92; --indigo-soft:#D8EEF2;
+  --verm:#C0432A; --verm-soft:#F3DCD4;
+  --yellow:#E8A93C; --yellow-ink:#B8791F; --yellow-soft:#FBEACB;
+  --eco:#4B9A3F; --eco-ink:#2F7A29;
+  --shadow:0 1px 2px rgba(58,44,32,.10), 0 8px 22px rgba(58,44,32,.07);
+  --font-ui:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+  --font-disp:"Zen Maru Gothic","Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#131D20; --surface:#1B2628; --surface2:#223033; --sunken:#101A1C;
+    --ink:#EFE7DC; --ink-soft:#CBBCAA; --sub:#9CAAAA;
+    --rule:#2E4448; --rule-soft:#213335; --grid:#293C3F;
+    --indigo:#52C7DE; --indigo-ink:#8FE0F0; --indigo-soft:#123238;
+    --verm:#E8735A; --verm-soft:#3A2520;
+    --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15;
+    --eco:#6FD764; --eco-ink:#9CEB90;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.30);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131D20; --surface:#1B2628; --surface2:#223033; --sunken:#101A1C;
+  --ink:#EFE7DC; --ink-soft:#CBBCAA; --sub:#9CAAAA;
+  --rule:#2E4448; --rule-soft:#213335; --grid:#293C3F;
+  --indigo:#52C7DE; --indigo-ink:#8FE0F0; --indigo-soft:#123238;
+  --verm:#E8735A; --verm-soft:#3A2520;
+  --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15;
+  --eco:#6FD764; --eco-ink:#9CEB90;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.30);
+}
+
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--font-ui); font-size:16px; line-height:1.6;
+  display:flex; flex-direction:column; overflow:hidden;
+  -webkit-text-size-adjust:100%;
+}
+
+/* ---------- top bar ---------- */
+.topbar{
+  flex:0 0 auto; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:10px 16px; padding-top:calc(10px + env(safe-area-inset-top,0px));
+  background:var(--surface); border-bottom:1px solid var(--rule);
+}
+.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-disp); font-weight:700; font-size:18px; letter-spacing:.02em; white-space:nowrap}
+.brand .mark{
+  width:26px; height:26px; display:grid; place-items:center; border-radius:3px;
+  background:var(--yellow); color:var(--ink); font-size:16px; font-weight:700;
+}
+.modeswitch{display:flex; background:var(--sunken); border-radius:9px; padding:3px; gap:3px}
+.mode{
+  appearance:none; border:0; background:none; cursor:pointer; color:var(--sub);
+  font-family:var(--font-ui); font-size:15.5px; font-weight:700; padding:8px 15px; border-radius:7px; min-height:38px;
+}
+.mode[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.13)}
+.topacts{margin-left:auto; display:flex; gap:8px; align-items:center}
+
+.btn{
+  appearance:none; cursor:pointer; font-family:var(--font-ui); font-size:15.5px; font-weight:700;
+  padding:9px 14px; min-height:40px; border-radius:8px;
+  background:var(--indigo); color:#fff; border:1px solid var(--indigo);
+}
+.btn:hover{background:var(--indigo-ink); border-color:var(--indigo-ink)}
+.btn.ghost{background:var(--surface); color:var(--ink); border:1px solid var(--rule)}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.tiny{font-size:14px; padding:6px 10px; min-height:34px}
+.btn.wide{width:100%; justify-content:center}
+.btn:disabled{opacity:.4; cursor:default}
+.btn:focus-visible,.mode:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--indigo); outline-offset:2px
+}
+
+/* ---------- layout ---------- */
+.body{
+  flex:1 1 auto; min-height:0; display:grid;
+  grid-template-columns:282px 1fr; grid-template-areas:"side stage";
+}
+.side{
+  grid-area:side; background:var(--surface); border-right:1px solid var(--rule);
+  overflow-y:auto; overscroll-behavior:contain;
+  padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));
+}
+.stage{grid-area:stage; position:relative; min-width:0; min-height:0; background:var(--paper)}
+@media (max-width:820px){
+  .body{grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(0,auto); grid-template-areas:"stage" "side"}
+  .side{border-right:0; border-top:1px solid var(--rule); max-height:47vh; padding-left:16px; padding-right:16px}
+  .topacts{width:100%; margin-left:0}
+  .topacts .btn{flex:1}
+}
+
+/* ---------- side panel ---------- */
+.group{border-top:1px solid var(--rule-soft); padding:14px 0}
+.group:first-child{border-top:0; padding-top:4px}
+.group h3{
+  margin:0 0 10px; font-family:var(--font-disp); font-size:13.5px; font-weight:700;
+  letter-spacing:.13em; color:var(--sub); text-transform:none;
+}
+.who-hint{font-size:13.5px; color:var(--sub); margin:-4px 0 10px; padding:0 2px}
+.who-hint b{color:var(--indigo)}
+.who{
+  display:flex; align-items:baseline; gap:8px; margin-bottom:10px; padding:8px 11px;
+  background:var(--surface2); border-radius:7px; font-size:14px; color:var(--sub);
+}
+.who b{font-size:16px; color:var(--ink)}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:7px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:7px}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.addrow{margin-bottom:11px}
+.addlab{display:block; font-size:13px; color:var(--sub); margin-bottom:5px; letter-spacing:.05em}
+.chipbtn{
+  appearance:none; cursor:pointer; font-family:var(--font-ui); font-size:15.5px; font-weight:700;
+  min-height:46px; padding:8px 6px; border-radius:8px; text-align:center;
+  background:var(--surface2); color:var(--ink); border:1px solid var(--rule);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.chipbtn:hover:not(:disabled){background:var(--indigo-soft); border-color:var(--indigo)}
+.chipbtn:disabled{opacity:.38; cursor:default}
+.chipbtn small{font-size:12px; font-weight:400; color:var(--sub); line-height:1.2}
+.chipbtn:disabled small{color:var(--sub)}
+.chipbtn.sm{min-height:44px; font-size:15.5px; padding:8px 4px}
+.chipbtn.wide{width:100%}
+.ecogrp{margin-bottom:9px}
+.ecogrp .chipbtn{word-break:keep-all; overflow-wrap:anywhere}
+.ecogrp summary{cursor:pointer; font-size:15px; font-weight:700; color:var(--ink-soft); padding:9px 2px; min-height:42px}
+
+.field{margin-bottom:9px}
+.field label{display:block; font-size:13px; color:var(--sub); margin-bottom:3px; letter-spacing:.04em}
+.field input[type=text],.field input[type=number],.field select,.field textarea{
+  width:100%; font-family:var(--font-ui); font-size:16px; color:var(--ink);
+  background:var(--surface2); border:1px solid var(--rule); border-radius:7px;
+  padding:9px 10px; min-height:42px;
+}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.row3{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+.seg{display:flex; gap:0; border:1px solid var(--rule); border-radius:7px; overflow:hidden}
+.seg button{
+  flex:1; appearance:none; border:0; border-left:1px solid var(--rule); background:var(--surface2);
+  color:var(--sub); font-family:var(--font-ui); font-size:15.5px; font-weight:700; padding:9px 2px; min-height:42px; cursor:pointer;
+}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--indigo); color:#fff}
+.toggles{display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:10px 0 9px}
+.tg{
+  display:flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+  padding:8px 10px; min-height:42px; border-radius:7px; border:1px solid var(--rule);
+  background:var(--surface2); font-size:14.5px; font-weight:700;
+}
+.tg input{accent-color:var(--indigo); width:17px; height:17px; margin:0; flex:0 0 auto}
+.tg.on{background:var(--yellow-soft); border-color:var(--yellow); color:var(--yellow-ink)}
+.tg.on input{accent-color:var(--yellow)}
+.checks{display:flex; flex-direction:column; gap:3px}
+.checks label{display:flex; align-items:center; gap:9px; cursor:pointer; padding:7px 2px; min-height:38px; font-size:15.5px}
+.checks input{accent-color:var(--indigo); width:17px; height:17px}
+.note{font-size:13.5px; color:var(--sub); line-height:1.65; margin:8px 0 0}
+.note b{color:var(--ink-soft)}
+.empty{font-size:14px; color:var(--sub); padding:10px 0}
+.unionrow{display:flex; align-items:center; gap:8px; margin-bottom:7px; font-size:14px}
+.unionrow span{flex:0 0 auto; color:var(--sub)}
+.unionrow select{flex:1 1 auto; min-width:0; font-family:var(--font-ui); font-size:14.5px; padding:7px 8px; min-height:38px;
+  background:var(--surface2); border:1px solid var(--rule); border-radius:7px; color:var(--ink)}
+.linkrow{display:flex; align-items:center; gap:8px; font-size:14px; padding:5px 0; border-top:1px dotted var(--rule-soft)}
+.linkrow span{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.xbtn{appearance:none; border:1px solid var(--rule); background:var(--surface2); color:var(--sub);
+  border-radius:6px; width:32px; height:32px; flex:0 0 auto; cursor:pointer; font-size:16px; line-height:1}
+.xbtn:hover{color:var(--verm); border-color:var(--verm)}
+.danger{color:var(--verm); border-color:var(--verm)}
+.danger:hover{background:var(--verm-soft)}
+
+/* ---------- stage ---------- */
+#sheet{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; background:var(--paper); user-select:none; -webkit-user-select:none}
+#sheet.dragging{cursor:grabbing}
+.stagebar{
+  position:absolute; left:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); display:flex; gap:6px; align-items:center;
+  background:var(--surface); border:1px solid var(--rule); border-radius:9px; padding:4px; box-shadow:var(--shadow);
+}
+.stagebar button{
+  appearance:none; border:0; background:none; cursor:pointer; color:var(--ink);
+  font-family:var(--font-ui); font-size:14.5px; font-weight:700; padding:7px 10px; min-height:36px; border-radius:6px;
+}
+.stagebar button:hover{background:var(--surface2)}
+.zoomval{font-size:13.5px; color:var(--sub); min-width:44px; text-align:center; font-variant-numeric:tabular-nums}
+.hintbar{
+  position:absolute; left:12px; right:12px; top:12px; pointer-events:none;
+  display:flex; justify-content:center;
+}
+.hintbar span{
+  pointer-events:auto; background:var(--indigo); color:#fff; font-size:14px; font-weight:700;
+  padding:7px 14px; border-radius:99px; box-shadow:var(--shadow); max-width:100%;
+}
+.hintbar.warn span{background:var(--verm)}
+.samplebar{
+  position:absolute; right:12px; top:12px; display:flex; gap:8px; align-items:center;
+  background:var(--surface); border:1px solid var(--rule); border-radius:9px;
+  padding:6px 8px 6px 12px; box-shadow:var(--shadow); font-size:13.5px; color:var(--sub); max-width:calc(100% - 24px);
+}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed; inset:0; z-index:50; background:rgba(15,20,18,.62);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+.sheet{
+  background:var(--surface); border-radius:13px; box-shadow:var(--shadow); width:min(680px,100%);
+  max-height:calc(100% - 32px); overflow-y:auto; overscroll-behavior:contain;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+}
+.sheet h2{margin:0 0 4px; font-family:var(--font-disp); font-size:19px; font-weight:700}
+.sheet h4{margin:16px 0 5px; font-family:var(--font-disp); font-size:15.5px; font-weight:700; color:var(--indigo)}
+.sheet p{margin:0 0 10px; font-size:14.5px; color:var(--sub); line-height:1.75}
+.sheet ul{margin:0 0 10px; padding-left:1.25em; font-size:14.5px; color:var(--sub); line-height:1.8}
+.sheet li b{color:var(--ink-soft)}
+.preview{
+  background:#fff; border:1px solid var(--rule); border-radius:9px; padding:10px; margin:10px 0;
+  display:flex; justify-content:center; max-height:46vh; overflow:auto;
+}
+.preview img{max-width:100%; height:auto; display:block}
+.sheetacts{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+.sheetacts .btn{flex:1 1 150px}
+.status{font-size:14px; color:var(--indigo); min-height:20px; margin-top:8px; font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark">図</span><span>ケアマネ作図ノート</span></div>
+  <div class="modeswitch" role="tablist" aria-label="図の種類">
+    <button class="mode" id="mode-geno" data-mode="geno" role="tab" aria-selected="true">ジェノグラム</button>
+    <button class="mode" id="mode-eco" data-mode="ecomap" role="tab" aria-selected="false">エコマップ</button>
+    <button class="mode" id="mode-body" data-mode="body" role="tab" aria-selected="false">身体図</button>
+  </div>
+  <div class="topacts">
+    <button class="btn ghost" id="btn-undo" type="button">元に戻す</button>
+    <button class="btn ghost" id="btn-help" type="button">使い方</button>
+    <button class="btn ghost" id="btn-pdf" type="button">PDFで出力</button>
+    <button class="btn" id="btn-export" type="button">画像で書き出す</button>
+  </div>
+</header>
+
+<div class="body">
+  <aside class="side" id="side">
+
+    <!-- ============ ジェノグラム ============ -->
+    <div id="pane-geno">
+      <div class="group">
+        <h3>人をふやす</h3>
+        <div class="who">選んでいる人 <b id="who">なし</b></div>
+        <div class="who-hint" id="who-hint" hidden></div>
+        <div id="add-first">
+          <span class="addlab">まず本人を置きます</span>
+          <div class="grid2">
+            <button class="chipbtn" type="button" data-first="m">本人（男性）<small>□ 四角</small></button>
+            <button class="chipbtn" type="button" data-first="f">本人（女性）<small>○ 丸</small></button>
+          </div>
+        </div>
+        <div id="add-rel" hidden>
+          <div class="addrow">
+            <span class="addlab">配偶者</span>
+            <div class="grid2">
+              <button class="chipbtn sm" type="button" data-add="spouse" data-sex="m">夫 □</button>
+              <button class="chipbtn sm" type="button" data-add="spouse" data-sex="f">妻 ○</button>
+            </div>
+          </div>
+          <div class="addrow">
+            <span class="addlab">子（生まれた順に右へ）</span>
+            <div class="grid2">
+              <button class="chipbtn sm" type="button" data-add="child" data-sex="m">息子 □</button>
+              <button class="chipbtn sm" type="button" data-add="child" data-sex="f">娘 ○</button>
+            </div>
+          </div>
+          <div class="addrow">
+            <span class="addlab">きょうだい（年上は左・年下は右）</span>
+            <div class="grid4">
+              <button class="chipbtn sm" type="button" data-add="sibling" data-sex="m" data-order="older">兄</button>
+              <button class="chipbtn sm" type="button" data-add="sibling" data-sex="f" data-order="older">姉</button>
+              <button class="chipbtn sm" type="button" data-add="sibling" data-sex="m" data-order="younger">弟</button>
+              <button class="chipbtn sm" type="button" data-add="sibling" data-sex="f" data-order="younger">妹</button>
+            </div>
+          </div>
+          <div class="addrow">
+            <span class="addlab">親</span>
+            <button class="chipbtn sm wide" type="button" data-add="parents">父母をまとめて置く</button>
+          </div>
+        </div>
+        <div class="addrow">
+          <span class="addlab">関係なしで1人置く</span>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-add="loose" data-sex="m">男性 □</button>
+            <button class="chipbtn sm" type="button" data-add="loose" data-sex="f">女性 ○</button>
+          </div>
+        </div>
+        <p class="note">図の人をタップして選んでから押します。<b>本人でなくても</b>使えます。長男を選んで「子」を押せば孫、長女を選んで「夫」を押せば婿になります。選んでいる人は変わりませんので、息子を2回押せば長男・次男と2人ふえます。<b>兄・姉は左、弟・妹は右</b>に並びます。</p>
+      </div>
+
+      <div class="group">
+        <h3>選んだ人の中身</h3>
+        <div id="insp-geno">
+          <div class="row2">
+            <div class="field">
+              <label for="f-age">年齢</label>
+              <input type="text" id="f-age" inputmode="numeric" autocomplete="off" placeholder="84">
+            </div>
+            <div class="field">
+              <label for="f-rel">続柄</label>
+              <input type="text" id="f-rel" list="rel-list" autocomplete="off" placeholder="長女">
+              <datalist id="rel-list">
+                <option value="本人"></option><option value="夫"></option><option value="妻"></option>
+                <option value="長男"></option><option value="長女"></option><option value="次男"></option>
+                <option value="次女"></option><option value="父"></option><option value="母"></option>
+                <option value="義父"></option><option value="義母"></option><option value="兄"></option>
+                <option value="姉"></option><option value="弟"></option><option value="妹"></option>
+                <option value="孫"></option><option value="嫁"></option><option value="婿"></option>
+              </datalist>
+            </div>
+          </div>
+          <div class="field">
+            <label>性別</label>
+            <div class="seg" id="seg-sex" role="group" aria-label="性別">
+              <button type="button" data-sex="m" aria-pressed="false">男 □</button>
+              <button type="button" data-sex="f" aria-pressed="false">女 ○</button>
+              <button type="button" data-sex="u" aria-pressed="false">不明 ◇</button>
+            </div>
+          </div>
+          <div class="toggles">
+            <label class="tg" id="tg-index"><input type="checkbox" id="f-index">本人</label>
+            <label class="tg" id="tg-key"><input type="checkbox" id="f-key">キーパーソン</label>
+            <label class="tg" id="tg-dead"><input type="checkbox" id="f-dead">故人</label>
+            <label class="tg" id="tg-live"><input type="checkbox" id="f-live">同居</label>
+          </div>
+          <div class="field">
+            <label for="f-note">ひとこと（要介護度・疾患・遠方など）</label>
+            <input type="text" id="f-note" autocomplete="off" placeholder="要介護2／隣市在住">
+          </div>
+          <div id="unions"></div>
+          <button class="btn ghost wide danger" type="button" id="btn-del-person">この人を消す</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>関係の線をひく</h3>
+        <div class="grid3">
+          <button class="chipbtn" type="button" data-link="good">良好<small>太い線</small></button>
+          <button class="chipbtn" type="button" data-link="thin">疎遠<small>点線</small></button>
+          <button class="chipbtn" type="button" data-link="bad">不和<small>ギザギザ</small></button>
+        </div>
+        <p class="note">ボタンを押してから、結びたい2人を続けてタップします。</p>
+        <div id="linklist"></div>
+      </div>
+
+      <div class="group">
+        <h3>見せかた</h3>
+        <div class="checks">
+          <label><input type="checkbox" id="sw-house" checked>同居している人を点線で囲む</label>
+          <label><input type="checkbox" id="sw-legend" checked>凡例を図に入れる</label>
+          <label><input type="checkbox" id="sw-grid-g">方眼を出す</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ エコマップ ============ -->
+    <div id="pane-eco" hidden>
+      <div class="group">
+        <p class="note">ジェノグラムで作った家族図がそのまま出ます。ここでは、まわりの社会資源を足して、家族や資源どうしを線で結びます。</p>
+        <h3>社会資源を置く</h3>
+        <details class="ecogrp" open>
+          <summary>医療・地域</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="かかり|つけ医"><span>かかり<wbr>つけ医</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="病院"><span>病院</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="歯科"><span>歯科</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="薬局"><span>薬局</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="地域包括|支援|センター"><span>地域包括<wbr>支援<wbr>センター</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="民生委員"><span>民生委員</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="隣人"><span>隣人</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="友人"><span>友人</span></button>
+          </div>
+        </details>
+        <details class="ecogrp" open>
+          <summary>訪問サービス</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="訪問介護"><span>訪問介護</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="訪問入浴"><span>訪問入浴</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="訪問看護"><span>訪問看護</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="訪問|リハビリ"><span>訪問<wbr>リハビリ</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="居宅療養|管理指導"><span>居宅療養<wbr>管理指導</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="夜間対応型|訪問介護"><span>夜間対応型<wbr>訪問介護</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="定期巡回・|随時対応型"><span>定期巡回・<wbr>随時対応型</span><small>訪問介護看護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="訪問型|サービス"><span>訪問型<wbr>サービス</span><small>総合事業</small></button>
+          </div>
+        </details>
+        <details class="ecogrp" open>
+          <summary>通いのサービス</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="デイ|サービス"><span>デイ<wbr>サービス</span><small>通所介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="デイケア"><span>デイケア</span><small>通所リハビリ</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="地域密着型|デイ"><span>地域密着型<wbr>デイ</span><small>地域密着型通所介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="認知症|デイ"><span>認知症<wbr>デイ</span><small>認知症対応型<wbr>通所介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="療養|通所介護"><span>療養<wbr>通所介護</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="通所型|サービス"><span>通所型<wbr>サービス</span><small>総合事業</small></button>
+          </div>
+        </details>
+        <details class="ecogrp">
+          <summary>泊まり・組み合わせ</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="ショート|ステイ"><span>ショート<wbr>ステイ</span><small>短期入所生活介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="医療型|ショート"><span>医療型<wbr>ショート</span><small>短期入所療養介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="小規模|多機能"><span>小規模<wbr>多機能</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="看護小規模|多機能"><span>看護小規模<wbr>多機能</span></button>
+          </div>
+        </details>
+        <details class="ecogrp">
+          <summary>施設・住まい</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="特養"><span>特養</span><small>介護老人福祉施設</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="老健"><span>老健</span><small>介護老人保健施設</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="介護医療院"><span>介護医療院</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="グループ|ホーム"><span>グループ<wbr>ホーム</span><small>認知症対応型<wbr>共同生活介護</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="特定施設"><span>特定施設</span><small>有料老人ホームなど</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="地域密着型|特養"><span>地域密着型<wbr>特養</span><small>定員29人以下</small></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="地域密着型|特定施設"><span>地域密着型<wbr>特定施設</span><small>定員29人以下</small></button>
+          </div>
+        </details>
+        <details class="ecogrp">
+          <summary>福祉用具・住宅改修</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="福祉用具|貸与"><span>福祉用具<wbr>貸与</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="特定福祉|用具販売"><span>特定福祉<wbr>用具販売</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="住宅改修"><span>住宅改修</span></button>
+          </div>
+        </details>
+        <details class="ecogrp">
+          <summary>ケアマネジメント</summary>
+          <div class="grid2">
+            <button class="chipbtn sm" type="button" data-eco-preset="居宅介護|支援"><span>居宅介護<wbr>支援</span></button>
+            <button class="chipbtn sm" type="button" data-eco-preset="介護予防|支援"><span>介護予防<wbr>支援</span></button>
+          </div>
+        </details>
+        <button class="chipbtn sm wide" type="button" id="btn-eco-system">その他（名前を自分で書く）</button>
+        <p class="note">ボタン1つで家族のまわりに置かれます。あとからドラッグで動かしたり、名前を書き直したりできます。</p>
+      </div>
+      <div class="group">
+        <h3>選んだ資源の中身</h3>
+        <div id="insp-eco">
+          <div class="field">
+            <label for="e-label">名前</label>
+            <input type="text" id="e-label" autocomplete="off" placeholder="医療機関・友人・デイサービスなど">
+          </div>
+          <button class="btn ghost wide danger" type="button" id="btn-del-eco">これを消す</button>
+        </div>
+        <p class="empty" id="e-empty">図の資源の円をタップすると、ここで編集できます。</p>
+      </div>
+      <div class="group">
+        <h3>関係の線をひく</h3>
+        <div class="grid2">
+          <button class="chipbtn" type="button" data-elink="good">良好<small>太い線</small></button>
+          <button class="chipbtn" type="button" data-elink="plain">ふつう<small>線</small></button>
+          <button class="chipbtn" type="button" data-elink="thin">疎遠<small>点線</small></button>
+          <button class="chipbtn" type="button" data-elink="bad">不和<small>ギザギザ</small></button>
+        </div>
+        <p class="note">ボタンを押してから、結びたい2つ（家族の誰か、または社会資源の円）を続けてタップします。</p>
+        <div id="eco-linklist"></div>
+      </div>
+      <div class="group">
+        <h3>見せかた</h3>
+        <div class="checks">
+          <label><input type="checkbox" id="sw-eco-legend" checked>凡例を図に入れる</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 身体図 ============ -->
+    <div id="pane-body" hidden>
+      <div class="group">
+        <h3>矢印で書き込む</h3>
+        <button class="btn ghost wide" type="button" id="btn-add-arrow">矢印＋ラベルを置く</button>
+        <p class="note">矢印の先（丸い印）をドラッグして体の場所へ合わせ、ラベルに症状や疾患名を書き込みます。矢印の線をドラッグすると全体が動きます。</p>
+        <p class="note">正面図は本人の右手側が図の<b>左</b>に、背面図はそのまま図の<b>右</b>に出ます。小さな「R」「L」は本人から見た右・左です。</p>
+      </div>
+      <div class="group">
+        <h3>選んだ矢印の中身</h3>
+        <div id="insp-body">
+          <div class="field">
+            <label for="b-label">ラベル</label>
+            <input type="text" id="b-label" autocomplete="off" placeholder="白内障">
+          </div>
+          <button class="btn ghost wide danger" type="button" id="btn-del-body">これを消す</button>
+        </div>
+        <p class="empty" id="b-empty">図の矢印をタップすると、ここで編集できます。</p>
+      </div>
+    </div>
+
+    <!-- ============ 共通 ============ -->
+    <div class="group">
+      <h3>この図のデータ</h3>
+      <div class="grid2">
+        <button class="chipbtn" type="button" id="btn-sample">例を読み込む</button>
+        <button class="chipbtn" type="button" id="btn-clear">まっさらにする<small id="clear-which"></small></button>
+      </div>
+      <button class="btn ghost wide danger" type="button" id="btn-clear-all" style="margin-top:7px">3つの図を全部消す</button>
+      <p class="note">作った図は<b>この端末のブラウザの中だけ</b>に下書きとして残ります。外には送られません。共用の端末を使うときや、書き終わったときは「3つの図を全部消す」で消してください。「まっさらにする」は、<b>いま開いている図だけ</b>を消します。残しておきたい図は<b>画像で書き出し</b>てください。</p>
+    </div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <svg id="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" aria-label="作図キャンバス"></svg>
+    <div class="hintbar" id="hintbar" hidden><span id="hinttext"></span></div>
+    <div class="samplebar" id="samplebar" hidden>
+      <span>例のデータが入っています</span>
+      <button class="btn tiny ghost" type="button" id="btn-sample-off">まっさらにする</button>
+    </div>
+    <div class="stagebar">
+      <button type="button" id="z-out" aria-label="縮小">−</button>
+      <span class="zoomval" id="z-val">100%</span>
+      <button type="button" id="z-in" aria-label="拡大">＋</button>
+      <button type="button" id="z-fit">全体を表示</button>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">画像ができました</h2>
+    <p id="modal-lead">タブレットなら画像を<b>長押し</b>して「写真に保存」、パソコンなら<b>右クリック</b>して「画像をコピー」か「名前を付けて画像を保存」。いつも通りPDFに貼れます。</p>
+    <div class="preview" id="preview"></div>
+    <div class="sheetacts">
+      <button class="btn" type="button" id="btn-copy">クリップボードにコピー</button>
+      <button class="btn ghost" type="button" id="btn-download">ダウンロード</button>
+      <button class="btn ghost" type="button" id="btn-close">閉じる</button>
+    </div>
+    <div class="status" id="copy-status"></div>
+  </div>
+</div>
+
+<div class="modal" id="pdfmodal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pdf-title">
+    <h2 id="pdf-title">PDFで出力</h2>
+    <p>出力したい図を選んでください。選んだ図がそれぞれ1ページのPDFになります。</p>
+    <div class="checks">
+      <label><input type="checkbox" id="pdf-geno" checked>ジェノグラム</label>
+      <label><input type="checkbox" id="pdf-eco" checked>エコマップ</label>
+      <label><input type="checkbox" id="pdf-body" checked>身体図</label>
+    </div>
+    <div class="sheetacts">
+      <button class="btn" type="button" id="btn-pdf-make">PDFを作って保存</button>
+      <button class="btn ghost" type="button" id="btn-pdf-close">閉じる</button>
+    </div>
+    <div class="status" id="pdf-status"></div>
+  </div>
+</div>
+
+<div class="modal" id="help" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 id="help-title">使い方</h2>
+    <h4>ジェノグラム</h4>
+    <ul>
+      <li>まず<b>「本人（男性）」か「本人（女性）」</b>を押します。本人は二重枠で描かれます。</li>
+      <li>図の人を<b>タップして選ぶ</b> → <b>夫・妻／息子・娘／兄・姉・弟・妹／父母</b>のボタンを押すと、人と線がいっしょに出ます。</li>
+      <li>ボタンを押しても<b>選んでいる人は変わりません</b>。息子を2回押せば長男・次男と2人ふえます。孫を足したいときは、その子をタップしてから押してください。</li>
+      <li><b>兄・姉は左、弟・妹は右</b>に並びます。子もあとから足すほど右になるので、生まれた順のとおりに描けます。</li>
+      <li>続柄は<b>本人から見た呼び方</b>で自動的に入ります。長男に妻を足せば「嫁」、長男に子を足せば「孫」、姉に子を足せば「甥」になります。</li>
+      <li>「本人」のチェックを別の人に移すと、全員の続柄がその人から見た呼び方に付け直されます。</li>
+      <li>続柄を手で書き直すと、その人はそのまま固定されます。欄を空にすると自動に戻ります。</li>
+      <li>人は<b>ドラッグで動かせます</b>。線は自動でついてきます。</li>
+      <li>婚姻の線は「選んだ人の中身」の下で<b>婚姻・内縁・別居・離婚</b>に変えられます。</li>
+      <li><b>同居</b>にチェックを入れた人は、1本の点線の枠でまとめて囲まれます。同居していない人が間にいるときは、枠がその人をよけます。</li>
+    </ul>
+    <h4>エコマップ</h4>
+    <ul>
+      <li>ジェノグラムで作った家族図が<b>そのまま表示されます</b>。人を動かしたり書き直したりしたいときは、ジェノグラムのタブで行います。</li>
+      <li>「かかりつけ医」「デイサービス」などのボタンを押すと、その名前のまま社会資源の円が足されます。家族のまわりに自動で並び、あとからドラッグで動かせます。介護保険のサービスは、訪問・通い・泊まり・施設などの見出しごとに並んでいます。見出しを押すと開け閉めできます。リストにない資源は「その他」から置いて、あとで名前を書きます。</li>
+      <li>資源の円を選んで「名前」欄に書き込みます。</li>
+      <li>「関係の線をひく」で<b>良好（太い線）／ふつう（線）／疎遠（点線）／不和（ギザギザ）</b>を選び、結びたい2つを続けてタップします。<b>家族の誰か（人）と資源の円</b>、<b>資源どうし</b>、どちらも結べます。</li>
+    </ul>
+    <h4>身体図</h4>
+    <ul>
+      <li>正面・背面の人の絵は最初から出ています。正面図は<b>鏡写し</b>（本人の右手側が図の左）、背面図はそのまま。小さな「R」「L」は本人から見た右・左です。</li>
+      <li>「矢印＋ラベルを置く」で矢印が出ます。<b>先の丸い印をドラッグ</b>して体の場所へ合わせ、ラベル欄に症状や疾患名を書きます（例：左目に矢印をつけて「白内障」）。</li>
+      <li>矢印の線をドラッグすると、矢印ごと移動します。</li>
+    </ul>
+    <h4>画面の操作</h4>
+    <ul>
+      <li>何もない所をドラッグ＝<b>画面を動かす</b>。2本指＝<b>拡大縮小</b>。「全体を表示」で図全体が入ります。</li>
+      <li>「まっさらにする」で消えるのは<b>いま開いている図だけ</b>です。エコマップ側で押しても、ジェノグラムの家族図は残ります。</li>
+      <li>消したいものは選んでから「消す」。<b>元に戻す</b>で1つ前に戻せます。</li>
+    </ul>
+    <h4>PDFで出力</h4>
+    <ul>
+      <li>「PDFで出力」を押すと、<b>ジェノグラム／エコマップ／身体図</b>のどれを入れるかをチェックで選べます。選んだ図がそれぞれ1ページになったPDFが保存されます。</li>
+    </ul>
+    <h4>情報の扱い</h4>
+    <p>入力した内容はこの端末のブラウザの中だけで処理され、外部には送信されません。下書きとしてブラウザに残るので、共用端末では、最後に「3つの図を全部消す」を押してください。ジェノグラムに名前を書く欄はなく、続柄（本人・長男など）だけが表示されるので、画面を人に見られても誰の記録か分かりにくくなっています。</p>
+    <div class="sheetacts"><button class="btn" type="button" id="btn-help-close">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   0. 下ごしらえ
+   ========================================================= */
+const $  = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f  = n => (Math.round(n * 100) / 100);
+const uid = p => p + Math.random().toString(36).slice(2, 9);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const R = 28;          // 人の図形の半径（px = 図面上の単位）
+const GEN = 150;       // 世代間のたて幅
+const SIB = 112;       // きょうだい間のよこ幅
+const SPO = 132;       // 配偶者間のよこ幅
+
+/* SVG のみで使う見た目。画面用と書き出し用で同じものを使う */
+const SVG_CSS = `
+text{font-family:"BIZ UDPGothic","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif}
+.gl1{stroke:var(--grid);stroke-width:1;fill:none}
+.gl2{stroke:var(--grid);stroke-width:.5;fill:none}
+.nd{fill:var(--surface);stroke:var(--ink);stroke-width:2}
+.nd-idx{fill:none;stroke:var(--yellow);stroke-width:2.2}
+.nd-dead{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.nd-sel{fill:none;stroke:var(--indigo);stroke-width:2.5;stroke-dasharray:5 4}
+.ln{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ln-dash{stroke-dasharray:7 5}
+.ln-mark{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.rel-good{stroke:var(--indigo);stroke-width:4.2;fill:none;stroke-linecap:round}
+.eco-good{stroke:var(--eco);stroke-width:4.2;fill:none;stroke-linecap:round}
+.rel-plain{stroke:var(--ink-soft);stroke-width:2;fill:none;stroke-linecap:round}
+.rel-thin{stroke:var(--sub);stroke-width:1.8;fill:none;stroke-dasharray:2 5;stroke-linecap:round}
+.rel-bad{stroke:var(--verm);stroke-width:2;fill:none;stroke-linejoin:round}
+.house{fill:none;stroke:var(--indigo);stroke-width:1.8;stroke-dasharray:8 6}
+.eco-system{fill:var(--surface);stroke:var(--indigo);stroke-width:2.5}
+.eco-t-system{font-size:12px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.t-name{font-size:16px;font-weight:700;fill:var(--ink)}
+.t-sub{font-size:13.5px;fill:var(--sub)}
+.t-note{font-size:13px;fill:var(--sub)}
+.t-age{font-size:17px;font-weight:700;fill:var(--ink)}
+.t-age-d{font-size:17px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
+.t-key{font-size:17px;fill:var(--yellow-ink)}
+.t-house{font-size:13px;font-weight:700;fill:var(--indigo)}
+.t-lg{font-size:13px;fill:var(--sub)}
+.t-lgb{font-size:13.5px;font-weight:700;fill:var(--ink)}
+.lg-box{fill:var(--surface);stroke:var(--rule);stroke-width:1}
+.hit{fill:transparent;stroke:transparent}
+.bf{fill:var(--indigo);stroke:var(--indigo-ink);stroke-width:2}
+.bf-l{stroke:var(--indigo);stroke-width:13;stroke-linecap:round;fill:none}
+.bf-rl{font-size:12px;font-weight:700;fill:var(--indigo-ink)}
+.bf-cap{font-size:11.5px;fill:var(--sub);text-anchor:middle}
+.ar-ln{stroke:var(--yellow-ink);stroke-width:2.6;fill:none;stroke-linecap:round}
+.ar-head{fill:var(--yellow-ink)}
+.ar-hit{stroke:transparent;stroke-width:20;fill:none}
+.ar-t{font-size:15px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
+.ar-tip{fill:var(--yellow-ink);stroke:var(--surface);stroke-width:2}
+`;
+
+/* 書き出し用：画面のテーマに関わらず、白地に濃い線で固定する */
+const EXPORT_TOKENS = `svg{--ink:#3A2C20;--ink-soft:#6B5848;--sub:#8C7A6C;--rule:#CFE2E6;--grid:#D6E6E9;
+--indigo:#18A0B8;--indigo-ink:#117E92;--indigo-soft:#D8EEF2;
+--verm:#C0432A;--verm-soft:#F3DCD4;--yellow:#E8A93C;--yellow-ink:#B8791F;--yellow-soft:#FBEACB;
+--eco:#4B9A3F;--eco-ink:#2F7A29;
+--surface:#FFFFFF;--surface2:#E7F3F5;}`;
+
+/* =========================================================
+   1. いまの状態
+   ========================================================= */
+const blank = () => ({
+  mode: 'geno',
+  sample: false,
+  geno: { people: [], unions: [], links: [], sel: null, show: { house: true, legend: true, grid: false } },
+  ecomap: { items: [], links: [], sel: null, show: { legend: true } },
+  body: { items: [], sel: null }
+});
+let S = blank();
+let linkMode = null, linkFirst = null;
+let view = {
+  geno: { x: -500, y: -350, w: 1000, h: 700 },
+  ecomap: { x: -500, y: -350, w: 1000, h: 700 },
+  body: { x: -500, y: -350, w: 1000, h: 700 }
+};
+let hist = [], histRedo = null;
+
+const V  = () => view[S.mode];
+const G  = () => S.geno;
+const EC = () => S.ecomap;
+const BD = () => S.body;
+const P  = id => S.geno.people.find(p => p.id === id) || null;
+const U  = id => S.geno.unions.find(u => u.id === id) || null;
+const EI = id => S.ecomap.items.find(i => i.id === id) || null;
+const BI = id => S.body.items.find(i => i.id === id) || null;
+
+function snapshot(){
+  hist.push(JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, sample: S.sample }));
+  if (hist.length > 60) hist.shift();
+  $('btn-undo').disabled = false;
+}
+function undo(){
+  const j = hist.pop();
+  if (!j) return;
+  const o = JSON.parse(j);
+  S.geno = o.geno; S.ecomap = o.ecomap || blank().ecomap; S.body = o.body || blank().body;
+  S.sample = !!o.sample;
+  $('btn-undo').disabled = hist.length === 0;
+  linkMode = null; linkFirst = null;
+  refresh();
+}
+
+/* 下書きの一時保存（この端末のブラウザの中だけ） */
+const KEY = 'caremane-sakuzu-v1';
+let saveTimer = null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, mode: S.mode, sample: S.sample, view })); }
+    catch (e) { /* 保存できない環境でも図は使える */ }
+  }, 450);
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return false;
+    const o = JSON.parse(raw);
+    if (!o || !o.geno) return false;
+    S.geno = o.geno; S.ecomap = o.ecomap || blank().ecomap; S.body = o.body || blank().body;
+    // 間取り図モードは廃止した。前の版のデータに残っていても読み込まない
+    S.mode = (o.mode === 'ecomap' || o.mode === 'body') ? o.mode : 'geno';
+    S.sample = !!o.sample;
+    if (o.view && o.view.geno) view.geno = o.view.geno;
+    if (o.view && o.view.ecomap) view.ecomap = o.view.ecomap;
+    if (o.view && o.view.body) view.body = o.view.body;
+    if (!S.geno.show) S.geno.show = { house: true, legend: true, grid: false };
+    if (!S.geno.links) S.geno.links = [];
+    if (!S.ecomap.show) S.ecomap.show = { legend: true };
+    // 前の版で保存した図は、手で書いた続柄を消さないよう自動付け直しの対象外にする
+    S.geno.people.forEach(q => { if (q.relAuto === undefined) q.relAuto = false; });
+    return true;
+  } catch (e) { return false; }
+}
+
+/* =========================================================
+   2. ジェノグラムの組み立て
+   ========================================================= */
+function newPerson(o){
+  return Object.assign({
+    id: uid('p'), age: '', rel: '', relAuto: true, sex: 'u', note: '',
+    index: false, key: false, dead: false, live: false,
+    x: 0, y: 0, pu: null
+  }, o);
+}
+function occupied(x, y){
+  return S.geno.people.some(p => Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 60);
+}
+/* 空いている場所を dir（-1=左 / 1=右）の向きに探す。
+   既にいる人は動かさない。動かすと配偶者や子との位置関係が崩れるため。 */
+function freeSpot(x, y, dir){
+  const d = dir < 0 ? -1 : 1;
+  let i = 0;
+  while (occupied(x, y) && i < 40){ x += SIB * d; i++; }
+  return { x: x, y: y };
+}
+/* 向きを決めずに、いちばん近い空き場所を左右交互に探す */
+function freeSpotNear(x, y){
+  for (let i = 0; i < 40; i++){
+    const off = Math.ceil(i / 2) * SIB * (i % 2 ? 1 : -1);
+    if (!occupied(x + off, y)) return { x: x + off, y: y };
+  }
+  return { x: x, y: y };
+}
+/* 父母のように2人まとめて置くとき、2人とも空く位置までずらす量を返す */
+function freePairOffset(x1, x2, y){
+  for (let i = 0; i < 40; i++){
+    const off = Math.ceil(i / 2) * SIB * (i % 2 ? 1 : -1);
+    if (!occupied(x1 + off, y) && !occupied(x2 + off, y)) return off;
+  }
+  return 0;
+}
+function kidsOf(uid_){ return S.geno.people.filter(p => p.pu === uid_); }
+function unionsOf(pid){ return S.geno.unions.filter(u => u.a === pid || u.b === pid); }
+
+const ORD = ['長', '次', '三', '四', '五', '六', '七', '八'];
+
+/* ---------------------------------------------------------
+   続柄は「本人から見た関係」。
+   本人からのつながりを毎回たどり直して決めるので、
+   長男に妻を足せば「嫁」、長男に子を足せば「孫」になる。
+   --------------------------------------------------------- */
+function indexPerson(){ return S.geno.people.find(p => p.index) || null; }
+function spouseOf(p){
+  const u = unionsOf(p.id)[0];
+  if (!u) return null;
+  return P(u.a === p.id ? u.b : u.a);
+}
+/* その人からたどれる相手を、つながりの種類つきで返す（P=親 S=配偶者 C=子） */
+function neighbors(p){
+  const out = [];
+  const u = p.pu ? U(p.pu) : null;
+  if (u){
+    [u.a, u.b].forEach(id => { const q = P(id); if (q) out.push(['P', q]); });
+    // 父母が分かっていないきょうだいもたどれるよう、きょうだいへ直接つなぐ（＝親の子 'PC'）
+    kidsOf(u.id).forEach(k => { if (k.id !== p.id) out.push(['PC', k]); });
+  }
+  unionsOf(p.id).forEach(un => {
+    const other = P(un.a === p.id ? un.b : un.a);
+    if (other) out.push(['S', other]);
+    kidsOf(un.id).forEach(k => out.push(['C', k]));
+  });
+  return out;
+}
+/* 本人から相手までの、いちばん短いつながり方を文字で返す（例：'PC'＝親の子＝きょうだい） */
+function kinPath(from, to, maxLen){
+  if (from.id === to.id) return '';
+  const seen = new Set([from.id]);
+  let frontier = [[from, '']];
+  for (let d = 0; d < (maxLen || 5); d++){
+    const next = [];
+    for (let i = 0; i < frontier.length; i++){
+      const p = frontier[i][0], path = frontier[i][1];
+      const ns = neighbors(p);
+      for (let j = 0; j < ns.length; j++){
+        const lab = ns[j][0], q = ns[j][1];
+        if (q.id === to.id) return path + lab;
+        if (seen.has(q.id)) continue;
+        seen.add(q.id);
+        next.push([q, path + lab]);
+      }
+    }
+    frontier = next;
+    if (!frontier.length) break;
+  }
+  return null;
+}
+const bySex = (t, m, f, u) => t.sex === 'm' ? m : (t.sex === 'f' ? f : u);
+/* 子は本人から見て左から順に 長男・次男…、長女・次女… */
+function childOrdinal(me, t){
+  if (t.sex !== 'm' && t.sex !== 'f') return '子';
+  const kids = [];
+  unionsOf(me.id).forEach(u => kidsOf(u.id).forEach(k => { if (k.sex === t.sex) kids.push(k); }));
+  kids.sort((a, b) => a.x - b.x);
+  const n = kids.findIndex(k => k.id === t.id);
+  return (ORD[n < 0 ? 0 : n] || '') + (t.sex === 'm' ? '男' : '女');
+}
+/* 左にいる人が年上。ボタン（兄／弟）で置いた位置がそのまま順番になる */
+function sibTerm(me, t){ return t.x < me.x ? bySex(t, '兄', '姉', 'きょうだい') : bySex(t, '弟', '妹', 'きょうだい'); }
+function uncleTerm(me, t){
+  const u = me.pu ? U(me.pu) : null;
+  const par = u ? [P(u.a), P(u.b)].find(q => q && q.pu && q.pu === t.pu) : null;
+  if (!par) return bySex(t, 'おじ', 'おば', 'おじ・おば');
+  return t.x < par.x ? bySex(t, '伯父', '伯母', 'おじ・おば') : bySex(t, '叔父', '叔母', 'おじ・おば');
+}
+function inLawSib(t, older){
+  if (older == null) return bySex(t, '義兄弟', '義姉妹', '義きょうだい');
+  return older ? bySex(t, '義兄', '義姉', '義きょうだい') : bySex(t, '義弟', '義妹', '義きょうだい');
+}
+/* 選んだ人に「子」を足すと、本人から見てどう呼ぶかを一言で出す（ボタンを押す前のヒント） */
+function childPreviewTerm(me){
+  const idx = indexPerson();
+  if (!idx) return '子';
+  if (idx.id === me.id) return '子（長男・長女など）';
+  const path = kinPath(idx, me, 4);
+  if (path == null) return '';
+  switch (path + 'C'){
+    case 'CC':   return '孫';
+    case 'CCC':  return 'ひ孫';
+    case 'CCCC': return '玄孫';
+    case 'PCC':  return '甥・姪';
+    case 'PCCC': return '甥・姪の子';
+    case 'CSC':  return '孫';           // 子の配偶者から見た子＝本人の孫
+    case 'SC':   return '配偶者の子';
+    case 'PPCC': return 'いとこ';
+    default:     return '子孫';
+  }
+}
+function kinTerm(t){
+  const me = indexPerson();
+  if (!me) return t.rel || '';
+  if (me.id === t.id) return '本人';
+  const path = kinPath(me, t, 5);
+  if (path == null) return '';
+  switch (path){
+    case 'S':    return bySex(t, '夫', '妻', '配偶者');
+    case 'P':    return bySex(t, '父', '母', '親');
+    case 'PP':   return bySex(t, '祖父', '祖母', '祖父母');
+    case 'PPP':  return bySex(t, '曽祖父', '曽祖母', '曽祖父母');
+    case 'C':    return childOrdinal(me, t);
+    case 'CC':   return '孫';
+    case 'CCC':  return 'ひ孫';
+    case 'PC':   return sibTerm(me, t);
+    case 'PCC':  return bySex(t, '甥', '姪', '甥・姪');
+    case 'PPC':  return uncleTerm(me, t);
+    case 'PPCC': return 'いとこ';
+    case 'CS':   return bySex(t, '婿', '嫁', '子の配偶者');
+    case 'CCS':  return '孫の配偶者';
+    case 'SP':   return bySex(t, '義父', '義母', '義理の親');
+    case 'SPP':  return bySex(t, '義祖父', '義祖母', '義理の祖父母');
+    case 'SC':   return '配偶者の子';
+    case 'SPC':  { const sp = spouseOf(me); return inLawSib(t, sp ? t.x < sp.x : null); }
+    case 'PCS':  { const sib = spouseOf(t); return inLawSib(t, sib ? sib.x < me.x : null); }
+    case 'PCCS': return '甥・姪の配偶者';
+    default:     return '親族';
+  }
+}
+/* 手で書き換えていない人だけ、続柄を付け直す */
+function retitleAll(){
+  if (!indexPerson()) return;
+  S.geno.people.forEach(p => { if (p.relAuto !== false) p.rel = kinTerm(p); });
+}
+
+function addRelative(kind, sex, order){
+  const me = P(G().sel);
+  let added = null;
+
+  if (kind === 'first'){
+    snapshot();
+    const p = newPerson({ x: 0, y: 0, sex: sex, rel: '本人', index: true, live: true });
+    S.geno.people.push(p);
+    G().sel = p.id;
+    retitleAll(); refresh(); fit(); return;
+  }
+  if (kind === 'loose' || !me){
+    snapshot();
+    const spot = freeSpotNear(me ? me.x + SPO * 1.8 : 0, me ? me.y : 0);
+    const first = !S.geno.people.length;
+    const p = newPerson({ x: spot.x, y: spot.y, sex: sex || 'u' });
+    if (first){ p.index = true; p.rel = '本人'; p.live = true; }
+    S.geno.people.push(p);
+    G().sel = p.id;
+    retitleAll(); refresh();
+    if (first) fit();
+    return;
+  }
+
+  snapshot();
+  if (kind === 'spouse'){
+    /* ジェノグラムの決まりに合わせて、男性を左・女性を右に置く */
+    const side = sex === 'm' ? -1 : 1;
+    let x = me.x + SPO * side;
+    if (occupied(x, me.y)) x = me.x - SPO * side;
+    const spot = freeSpot(x, me.y, x < me.x ? -1 : 1);
+    const p = newPerson({ x: spot.x, y: spot.y, sex: sex, live: me.live });
+    S.geno.people.push(p);
+    /* 先に子を足していると、相手のいない「空の婚姻枠」が既にできている。
+       新しく婚姻を作らず、その枠に入れる（別々にすると、子がどちらにも属さなくなる） */
+    const empty = S.geno.unions.find(u => (u.a === me.id && !u.b) || (u.b === me.id && !u.a));
+    if (empty){ if (empty.a === me.id) empty.b = p.id; else empty.a = p.id; }
+    else S.geno.unions.push({ id: uid('u'), a: me.id, b: p.id, type: 'married' });
+    added = p;
+  }
+  else if (kind === 'child'){
+    let u = unionsOf(me.id)[0];
+    if (!u){ u = { id: uid('u'), a: me.id, b: null, type: 'married' }; S.geno.unions.push(u); }
+    const a = P(u.a), b = P(u.b);
+    const mx = a && b ? (a.x + b.x) / 2 : (a ? a.x : b.x);
+    const my = a && b ? Math.max(a.y, b.y) : (a ? a.y : b.y);
+    const kids = kidsOf(u.id);
+    /* 生まれた順が崩れないよう、あとから足した子はいちばん右に置く */
+    const y = kids.length ? kids[0].y : my + GEN;
+    const x = kids.length ? Math.max.apply(null, kids.map(k => k.x)) + SIB : mx;
+    const spot = kids.length ? freeSpot(x, y, 1) : freeSpotNear(x, y);
+    const p = newPerson({ x: spot.x, y: spot.y, sex: sex || 'u', pu: u.id });
+    S.geno.people.push(p);
+    added = p;
+  }
+  else if (kind === 'parents'){
+    let u = me.pu ? U(me.pu) : null;
+    if (u && P(u.a) && P(u.b)){       // すでに父母がいる
+      hist.pop(); toast('すでに父母がいます'); return;
+    }
+    const sibs = u ? kidsOf(u.id) : [me];
+    const cx = Math.round(sibs.reduce((t, k) => t + k.x, 0) / sibs.length);
+    const y = Math.min.apply(null, sibs.map(k => k.y)) - GEN;
+    let fa = u ? P(u.a) : null, mo = u ? P(u.b) : null;
+    const off = freePairOffset(cx - SPO / 2, cx + SPO / 2, y);
+    if (!fa){ fa = newPerson({ x: cx - SPO / 2 + off, y: y, sex: 'm' }); S.geno.people.push(fa); }
+    if (!mo){ mo = newPerson({ x: cx + SPO / 2 + off, y: y, sex: 'f' }); S.geno.people.push(mo); }
+    if (!u){ u = { id: uid('u'), a: fa.id, b: mo.id, type: 'married' }; S.geno.unions.push(u); me.pu = u.id; }
+    else { u.a = fa.id; u.b = mo.id; }
+    added = fa;
+  }
+  else if (kind === 'sibling'){
+    let pu = me.pu;
+    if (!pu){
+      const u = { id: uid('u'), a: null, b: null, type: 'married' };
+      S.geno.unions.push(u); pu = u.id; me.pu = pu;
+    }
+    /* 年上は左、年下は右。きょうだいの並び順＝生まれた順を守る */
+    const dir = order === 'older' ? -1 : 1;
+    const xs = kidsOf(pu).map(k => k.x);
+    const edge = dir < 0 ? Math.min.apply(null, xs) : Math.max.apply(null, xs);
+    const spot = freeSpot(edge + SIB * dir, me.y, dir);
+    const p = newPerson({ x: spot.x, y: spot.y, sex: sex || 'u', pu: pu });
+    S.geno.people.push(p);
+    added = p;
+  }
+  retitleAll();
+  /* 選んでいる人は変えない。続けて押せば、同じ人にもう1人足せる */
+  if (added) toast(pname(me) + ' に「' + (added.rel || '人') + '」を足しました');
+  refresh();
+}
+
+function deletePerson(id){
+  snapshot();
+  S.geno.people = S.geno.people.filter(p => p.id !== id);
+  S.geno.unions.forEach(u => { if (u.a === id) u.a = null; if (u.b === id) u.b = null; });
+  S.geno.unions = S.geno.unions.filter(u => u.a || u.b || kidsOf(u.id).length);
+  const live = new Set(S.geno.unions.map(u => u.id));
+  S.geno.people.forEach(p => { if (p.pu && !live.has(p.pu)) p.pu = null; });
+  S.geno.links = S.geno.links.filter(l => l.a !== id && l.b !== id);
+  G().sel = null;
+  dropLostEcoLinks();
+  retitleAll();
+  refresh();
+}
+
+/* =========================================================
+   3. ジェノグラムを描く
+   ========================================================= */
+function shape(sex, r, cls){
+  if (sex === 'm') return `<rect x="${f(-r)}" y="${f(-r)}" width="${f(r*2)}" height="${f(r*2)}" rx="2" class="${cls}"/>`;
+  if (sex === 'f') return `<circle cx="0" cy="0" r="${f(r)}" class="${cls}"/>`;
+  const k = r + 3;
+  return `<polygon points="0,${f(-k)} ${f(k)},0 0,${f(k)} ${f(-k)},0" class="${cls}"/>`;
+}
+function nodeLines(p){ return [p.rel, p.note].filter(Boolean); }
+function nodeBottom(p){ const n = nodeLines(p).length; return R + (n ? 6 + n * 18 : 4); }
+
+function nodeSVG(p, noSel){
+  const sel = !noSel && p.id === G().sel;
+  let s = `<g data-pid="${p.id}" transform="translate(${f(p.x)},${f(p.y)})">`;
+  if (sel) s += `<g data-ui="sel">${shape(p.sex, R + 8, 'nd-sel')}</g>`;
+  s += shape(p.sex, R, 'nd');
+  if (p.index) s += shape(p.sex, R - 5.5, 'nd-idx');
+  if (p.dead){
+    const k = R * 0.74;
+    s += `<line class="nd-dead" x1="${f(-k)}" y1="${f(-k)}" x2="${f(k)}" y2="${f(k)}"/>`;
+    s += `<line class="nd-dead" x1="${f(k)}" y1="${f(-k)}" x2="${f(-k)}" y2="${f(k)}"/>`;
+  }
+  if (p.age !== '' && p.age != null)
+    s += `<text class="${p.dead ? 't-age-d' : 't-age'}" text-anchor="middle" y="5.5">${esc(p.age)}</text>`;
+  if (p.key) s += `<text class="t-key" x="${f(R - 1)}" y="${f(-R + 6)}">★</text>`;
+  const lines = nodeLines(p);
+  lines.forEach((t, i) => {
+    const cls = i === 0 ? 't-name' : (t === p.note ? 't-note' : 't-sub');
+    s += `<text class="${cls}" text-anchor="middle" y="${f(R + 19 + i * 18)}">${esc(t)}</text>`;
+  });
+  const hh = nodeBottom(p) + R + 8;
+  s += `<rect class="hit" x="-48" y="${f(-R - 12)}" width="96" height="${f(hh)}"/>`;
+  return s + '</g>';
+}
+
+function unionSVG(u){
+  const a = P(u.a), b = P(u.b);
+  let s = '';
+  if (a && b){
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d, off = R + 2;
+    const x1 = a.x + ux * off, y1 = a.y + uy * off, x2 = b.x - ux * off, y2 = b.y - uy * off;
+    s += `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" class="ln${u.type === 'partner' ? ' ln-dash' : ''}"/>`;
+    const marks = u.type === 'divorced' ? 2 : (u.type === 'separated' ? 1 : 0);
+    if (marks){
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const nx = -uy, ny = ux;
+      for (let i = 0; i < marks; i++){
+        const o = marks === 1 ? 0 : (i === 0 ? -7 : 7);
+        const cx = mx + ux * o, cy = my + uy * o;
+        s += `<line class="ln-mark" x1="${f(cx - ux * 6 + nx * 9)}" y1="${f(cy - uy * 6 + ny * 9)}" x2="${f(cx + ux * 6 - nx * 9)}" y2="${f(cy + uy * 6 - ny * 9)}"/>`;
+      }
+    }
+  }
+  const ks = kidsOf(u.id);
+  if (ks.length){
+    const xs = ks.map(k => k.x), tops = ks.map(k => k.y - R);
+    const busY = Math.min.apply(null, tops) - 30;
+    let mx, my;
+    if (a && b){ mx = (a.x + b.x) / 2; my = (a.y + b.y) / 2; }
+    else if (a || b){ const q = a || b; mx = q.x; my = q.y + R; }
+    else { mx = null; }
+    if (mx !== null && busY > my) s += `<path class="ln" d="M${f(mx)} ${f(my)} V${f(busY)}"/>`;
+    let lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
+    if (mx !== null){ lo = Math.min(lo, mx); hi = Math.max(hi, mx); }  // 親の真下から子までを必ずつなぐ
+    if (hi - lo > 0.5) s += `<path class="ln" d="M${f(lo)} ${f(busY)} H${f(hi)}"/>`;
+    ks.forEach(k => { s += `<path class="ln" d="M${f(k.x)} ${f(busY)} V${f(k.y - R)}"/>`; });
+  }
+  return s;
+}
+
+function relSVG(l){
+  const a = P(l.a), b = P(l.b);
+  if (!a || !b) return '';
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d, nx = -uy, ny = ux, off = R + 4;
+  const x1 = a.x + ux * off, y1 = a.y + uy * off, x2 = b.x - ux * off, y2 = b.y - uy * off;
+  if (l.type === 'thin') return `<line class="rel-thin" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  if (l.type === 'good') return `<line class="rel-good" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  const len = Math.hypot(x2 - x1, y2 - y1), steps = Math.max(4, Math.round(len / 13));
+  let dpath = `M${f(x1)} ${f(y1)}`;
+  for (let i = 1; i <= steps; i++){
+    const t = i / steps, o = (i % 2 ? 1 : -1) * (i === steps ? 0 : 5.5);
+    dpath += ` L${f(x1 + (x2 - x1) * t + nx * o)} ${f(y1 + (y2 - y1) * t + ny * o)}`;
+  }
+  return `<path class="rel-bad" d="${dpath}"/>`;
+}
+
+function personBox(p){
+  return { x1: p.x - R, y1: p.y - R, x2: p.x + R, y2: p.y + nodeBottom(p) };
+}
+function runBox(members){
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  members.forEach(p => {
+    const b = personBox(p);
+    x1 = Math.min(x1, b.x1); y1 = Math.min(y1, b.y1);
+    x2 = Math.max(x2, b.x2); y2 = Math.max(y2, b.y2);
+  });
+  const pad = 17;
+  return { x1: x1 - pad, y1: y1 - pad - 4, x2: x2 + pad, y2: y2 + pad - 6 };
+}
+const boxHit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
+
+/* 同居していない人をよけながら、いまの枠（from）から次の箱（to）までの通り道を探す。
+   通り道は細い長方形の並びで返す。曲がり角が少ない道を選ぶ */
+function houseRoute(from, to, others){
+  const ST = 8, HALF = 10, IN = 20, TURN = 5;
+  const every = from.concat([to], others);
+  const gx = Math.min.apply(null, every.map(b => b.x1)) - 56, gy = Math.min.apply(null, every.map(b => b.y1)) - 56;
+  const nx = Math.ceil((Math.max.apply(null, every.map(b => b.x2)) + 56 - gx) / ST);
+  const ny = Math.ceil((Math.max.apply(null, every.map(b => b.y2)) + 56 - gy) / ST);
+  const cells = (b, m, fn) => {
+    for (let j = Math.max(0, Math.ceil((b.y1 - m - gy) / ST)); j <= Math.min(ny - 1, Math.floor((b.y2 + m - gy) / ST)); j++)
+      for (let i = Math.max(0, Math.ceil((b.x1 - m - gx) / ST)); i <= Math.min(nx - 1, Math.floor((b.x2 + m - gx) / ST)); i++) fn(j * nx + i);
+  };
+  const wall = new Uint8Array(nx * ny), goal = new Uint8Array(nx * ny);
+  others.forEach(b => cells(b, HALF + 5, c => { wall[c] = 1; }));
+  cells(to, -IN, c => { goal[c] = 1; });
+  const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const cost = new Int32Array(nx * ny * 4).fill(1e9), prev = new Int32Array(nx * ny * 4).fill(-1), q = [[]];
+  from.forEach(b => cells(b, -IN, c => {
+    if (!wall[c]) for (let d = 0; d < 4; d++){ if (cost[c * 4 + d]){ cost[c * 4 + d] = 0; q[0].push(c * 4 + d); } }
+  }));
+  let end = -1;
+  for (let k = 0; k < q.length && end < 0; k++){
+    const list = q[k] || [];
+    for (let n = 0; n < list.length; n++){
+      const st = list[n], c = st >> 2, d = st & 3;
+      if (cost[st] !== k) continue;
+      if (goal[c]){ end = st; break; }
+      for (let e = 0; e < 4; e++){
+        const i = c % nx + D[e][0], j = Math.floor(c / nx) + D[e][1];
+        if (i < 0 || j < 0 || i >= nx || j >= ny || wall[j * nx + i]) continue;
+        const t = (j * nx + i) * 4 + e, w = k + 1 + (e === d ? 0 : TURN);
+        if (w < cost[t]){ cost[t] = w; prev[t] = st; (q[w] = q[w] || []).push(t); }
+      }
+    }
+  }
+  if (end < 0) return null;
+  const pts = [];
+  for (let st = end; st >= 0; st = prev[st]){ const c = st >> 2; pts.push([gx + (c % nx) * ST, gy + Math.floor(c / nx) * ST]); }
+  const out = [];
+  for (let i = 0; i < pts.length - 1;){
+    let j = i + 1;
+    while (j + 1 < pts.length && (pts[j + 1][0] === pts[i][0] || pts[j + 1][1] === pts[i][1])
+      && (pts[j][0] === pts[i][0]) === (pts[j + 1][0] === pts[i][0])) j++;
+    out.push({ x1: Math.min(pts[i][0], pts[j][0]) - HALF, x2: Math.max(pts[i][0], pts[j][0]) + HALF,
+               y1: Math.min(pts[i][1], pts[j][1]) - HALF, y2: Math.max(pts[i][1], pts[j][1]) + HALF });
+    i = j;
+  }
+  return out;
+}
+
+/* 重なり合う長方形をひとつの形とみなし、その外周だけを角の丸い線にする */
+function outlinePath(rects){
+  const uniq = v => Array.from(new Set(v)).sort((a, b) => a - b);
+  const xs = uniq([].concat.apply([], rects.map(r => [r.x1, r.x2]))), ys = uniq([].concat.apply([], rects.map(r => [r.y1, r.y2])));
+  const on = (i, j) => i >= 0 && j >= 0 && i < xs.length - 1 && j < ys.length - 1
+    && rects.some(r => r.x1 <= xs[i] && r.x2 >= xs[i + 1] && r.y1 <= ys[j] && r.y2 >= ys[j + 1]);
+  const next = new Map(), add = (a, b, c, d) => { const k = a + ',' + b; if (!next.has(k)) next.set(k, []); next.get(k).push([c, d]); };
+  for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++){
+    if (!on(i, j)) continue;
+    if (!on(i, j - 1)) add(i, j, i + 1, j);
+    if (!on(i + 1, j)) add(i + 1, j, i + 1, j + 1);
+    if (!on(i, j + 1)) add(i + 1, j + 1, i, j + 1);
+    if (!on(i - 1, j)) add(i, j + 1, i, j);
+  }
+  let d = '';
+  next.forEach((list, key) => {
+    while (list.length){
+      const start = key.split(',').map(Number), loop = [start];
+      let cur = start, dir = null;
+      for (;;){
+        const opts = next.get(cur[0] + ',' + cur[1]);
+        let pick = 0;
+        if (opts.length > 1 && dir) pick = Math.max(0, opts.findIndex(o => dir[0] * (o[1] - cur[1]) - dir[1] * (o[0] - cur[0]) > 0));
+        const to = opts.splice(pick, 1)[0];
+        dir = [to[0] - cur[0], to[1] - cur[1]];
+        if (to[0] === start[0] && to[1] === start[1]) break;
+        loop.push(to); cur = to;
+      }
+      const p = loop.map(q => [xs[q[0]], ys[q[1]]]);
+      const c = p.filter((q, i) => {
+        const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length];
+        return !((a[0] === q[0] && b[0] === q[0]) || (a[1] === q[1] && b[1] === q[1]));
+      });
+      c.forEach((q, i) => {
+        const a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length];
+        const la = Math.hypot(a[0] - q[0], a[1] - q[1]), lb = Math.hypot(b[0] - q[0], b[1] - q[1]), r = Math.min(14, la / 2, lb / 2);
+        d += (i ? 'L' : 'M') + f(q[0] + (a[0] - q[0]) / la * r) + ' ' + f(q[1] + (a[1] - q[1]) / la * r)
+          + 'Q' + f(q[0]) + ' ' + f(q[1]) + ' ' + f(q[0] + (b[0] - q[0]) / lb * r) + ' ' + f(q[1] + (b[1] - q[1]) / lb * r);
+      });
+      d += 'Z';
+    }
+  });
+  return d;
+}
+
+/* 「同居」の枠は、同居している人全員を1本の点線で囲む。
+   同居していない人（例：別居中の長男）が間にいるときは、枠の形を曲げてその人をよける。 */
+function houseSVG(){
+  const live = S.geno.people.filter(p => p.live).sort((a, b) => a.y - b.y || a.x - b.x);
+  if (!live.length) return '';
+  const others = S.geno.people.filter(p => !p.live).map(p => {
+    const b = personBox(p), half = Math.max(R, (p.rel || '').length * 8, (p.note || '').length * 6.5);
+    return { x1: p.x - half, y1: b.y1, x2: p.x + half, y2: b.y2 };
+  });
+  const free = b => !others.some(o => boxHit(b, o));
+
+  // 同じ段で隣り合う同居の人を、ひとつの箱にまとめる
+  const rows = [];
+  live.forEach(p => { const r = rows[rows.length - 1]; if (r && p.y - r[0].y < 40) r.push(p); else rows.push([p]); });
+  const boxes = [];
+  rows.forEach(row => {
+    row.sort((a, b) => a.x - b.x);
+    let cur = [];
+    row.forEach(p => {
+      if (cur.length && !free(runBox(cur.concat(p)))){ boxes.push(runBox(cur)); cur = []; }
+      cur.push(p);
+    });
+    boxes.push(runBox(cur));
+  });
+
+  // 近い箱から順に、幅のある帯か、よけて通る細い道でつないでいく
+  const band = (a, b) => {
+    const up = a.y1 <= b.y1 ? a : b, lo = up === a ? b : a;
+    const x = { x1: Math.max(a.x1, b.x1), x2: Math.min(a.x2, b.x2), y1: up.y2, y2: lo.y1 };
+    if (x.x2 - x.x1 >= 40 && (x.y2 <= x.y1 || free(x))) return x;
+    const le = a.x1 <= b.x1 ? a : b, ri = le === a ? b : a;
+    const y = { x1: le.x2, x2: ri.x1, y1: Math.max(a.y1, b.y1), y2: Math.min(a.y2, b.y2) };
+    if (y.y2 - y.y1 >= 40 && (y.x2 <= y.x1 || free(y))) return y;
+    return null;
+  };
+  const top = boxes[0], shape = [top], done = [top], rest = boxes.slice(1);
+  while (rest.length){
+    let best = null;
+    rest.forEach((b, i) => done.forEach(a => {
+      const link = band(a, b);
+      const c = Math.max(0, a.x1 - b.x2, b.x1 - a.x2) + Math.max(0, a.y1 - b.y2, b.y1 - a.y2) + (link ? 0 : 500);
+      if (!best || c < best.c) best = { c: c, i: i, link: link };
+    }));
+    const b = rest.splice(best.i, 1)[0];
+    if (best.link){ if (best.link.x2 > best.link.x1 && best.link.y2 > best.link.y1) shape.push(best.link); }
+    else (houseRoute(shape, b, others) || []).forEach(r => shape.push(r));
+    shape.push(b); done.push(b);
+  }
+  return `<path class="house" d="${outlinePath(shape)}"/>`
+    + `<text class="t-house" x="${f(top.x1 + 9)}" y="${f(top.y1 - 6)}">同居</text>`;
+}
+
+function genoBounds(){
+  const ps = S.geno.people;
+  if (!ps.length) return { x: -160, y: -110, w: 320, h: 220 };
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  ps.forEach(p => {
+    x1 = Math.min(x1, p.x - R - 30); y1 = Math.min(y1, p.y - R - 30);
+    x2 = Math.max(x2, p.x + R + 30); y2 = Math.max(y2, p.y + nodeBottom(p) + 14);
+  });
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+function legendSVG(){
+  const b = genoBounds();
+  const x = b.x + 6, y = b.y + b.h + 30;
+  const W = 512, H = 76;
+  let s = `<g transform="translate(${f(x)},${f(y)})">`;
+  s += `<rect class="lg-box" x="0" y="0" width="${W}" height="${H}" rx="8"/>`;
+  const item = (cx, cy, glyph, label) => `<g transform="translate(${cx},${cy})">${glyph}</g>`
+    + `<text class="t-lg" x="${cx + 15}" y="${cy + 4}">${label}</text>`;
+  const sq = `<rect x="-9" y="-9" width="18" height="18" class="nd" stroke-width="1.6"/>`;
+  const ci = `<circle r="9" class="nd" stroke-width="1.6"/>`;
+  const di = `<polygon points="0,-10 10,0 0,10 -10,0" class="nd" stroke-width="1.6"/>`;
+  const idx = `<circle r="9" class="nd" stroke-width="1.6"/><circle r="6" class="nd-idx"/>`;
+  const dead = `<circle r="9" class="nd" stroke-width="1.6"/><line class="nd-dead" x1="-6" y1="-6" x2="6" y2="6" stroke-width="1.6"/><line class="nd-dead" x1="6" y1="-6" x2="-6" y2="6" stroke-width="1.6"/>`;
+  const star = `<text class="t-key" x="-8" y="6">★</text>`;
+  const hs  = `<rect class="house" x="-10" y="-8" width="20" height="16" rx="4" stroke-width="1.4"/>`;
+  const div = `<line class="ln" x1="-12" y1="0" x2="12" y2="0" stroke-width="1.6"/><line class="ln-mark" x1="-6" y1="7" x2="0" y2="-7" stroke-width="1.8"/><line class="ln-mark" x1="0" y1="7" x2="6" y2="-7" stroke-width="1.8"/>`;
+  const par = `<line class="ln ln-dash" x1="-12" y1="0" x2="12" y2="0" stroke-width="1.6"/>`;
+  s += `<text class="t-lgb" x="14" y="20">凡例</text>`;
+  const row1 = [[sq, '男性'], [ci, '女性'], [di, '不明'], [idx, '本人'], [star, 'キーパーソン']];
+  const row2 = [[dead, '故人'], [hs, '同居'], [div, '離婚'], [par, '内縁・事実婚']];
+  row1.forEach((it, i) => { s += item(70 + i * 84, 16, it[0], it[1]); });
+  row2.forEach((it, i) => { s += item(30 + i * 108, 52, it[0], it[1]); });
+  return s + '</g>';
+}
+
+function renderGeno(){
+  let s = '';
+  if (G().show.house) s += houseSVG();
+  S.geno.links.forEach(l => { s += relSVG(l); });
+  S.geno.unions.forEach(u => { s += unionSVG(u); });
+  S.geno.people.forEach(p => { s += nodeSVG(p); });
+  if (G().show.legend && S.geno.people.length) s += legendSVG();
+  return s;
+}
+
+/* =========================================================
+   4a. エコマップ
+   ========================================================= */
+/* ジェノグラムで作った家族図（人・線・同居枠）をそのまま下敷きにして、
+   そこに医療機関や友人・職場などの社会資源を円で足し、関係を線で表す図。
+   線はジェノグラムの関係線と同じ考え方（良好＝太い線／ふつう／疎遠＝点線
+   ／不和＝ギザギザ）。結ぶ相手は、社会資源どうしでも、家族の誰か（人）
+   でもよい。
+
+   S.ecomap.links の a/b は { t:'p', id } （ジェノグラムの人）か
+   { t:'e', id } （社会資源の円）のどちらか。古い版（文字列だけ）も
+   資源の円として読み続けられるようにしている。 */
+const ECO_SYSTEM_R = 42;
+
+function ecoRef(raw){ return typeof raw === 'string' ? { t: 'e', id: raw } : raw; }
+function ecoRefEq(a, b){ a = ecoRef(a); b = ecoRef(b); return a.t === b.t && a.id === b.id; }
+function ecoRefIsItem(raw, id){ const r = ecoRef(raw); return r.t === 'e' && r.id === id; }
+function ecoPoint(raw){
+  const r = ecoRef(raw);
+  if (r.t === 'p'){ const p = P(r.id); return p ? { x: p.x, y: p.y, r: R } : null; }
+  const it = EI(r.id); return it ? { x: it.x, y: it.y, r: ECO_SYSTEM_R } : null;
+}
+function ecoRefLabel(raw){
+  const r = ecoRef(raw);
+  if (r.t === 'p'){ const p = P(r.id); return p ? (p.rel || '家族') : '(消えた人)'; }
+  const it = EI(r.id); return it ? (it.label || 'ここに名前') : '(消えた円)';
+}
+
+function dropLostEcoLinks(){
+  S.ecomap.links = S.ecomap.links.filter(l => ecoPoint(l.a) && ecoPoint(l.b));
+}
+/* 家族図を囲む長方形のすぐ外で、ほかの円と重ならない場所を探す。埋まったら一回り外へ */
+function ecoSpot(){
+  const v = V(), has = S.geno.people.length;
+  const gb = has ? genoBounds() : { x: v.x + v.w / 2, y: v.y + v.h / 2, w: 0, h: 0 };
+  const cx = gb.x + gb.w / 2, cy = gb.y + gb.h / 2, need = ECO_SYSTEM_R * 2 + 14;
+  for (let ring = 0; ; ring++){
+    const out = (has ? ECO_SYSTEM_R + 12 : 0) + ring * need;
+    const a = gb.w / 2 + out, b = gb.h / 2 + out;
+    for (let j = 0; j < 90; j++){
+      const t = (-90 + j * 46) * Math.PI / 180, c = Math.cos(t), n = Math.sin(t);
+      const k = Math.min(a / Math.max(Math.abs(c), 1e-6), b / Math.max(Math.abs(n), 1e-6));
+      const x = Math.round(cx + c * k), y = Math.round(cy + n * k);
+      if (S.ecomap.items.every(i => Math.hypot(i.x - x, i.y - y) >= need)) return { x: x, y: y };
+    }
+  }
+}
+function addEcoSystem(label){
+  snapshot();
+  const at = ecoSpot();
+  const it = { id: uid('e'), label: label || '', x: at.x, y: at.y };
+  S.ecomap.items.push(it);
+  EC().sel = it.id;
+  refresh();
+  fitIfCut();
+}
+function deleteEcoItem(id){
+  snapshot();
+  S.ecomap.items = S.ecomap.items.filter(i => i.id !== id);
+  S.ecomap.links = S.ecomap.links.filter(l => !ecoRefIsItem(l.a, id) && !ecoRefIsItem(l.b, id));
+  EC().sel = null;
+  refresh();
+}
+
+/* ボタンの名前は「|」の位置で折り返す。手で書いた名前は、均等に分ける */
+const ECO_BREAKS = {};
+document.querySelectorAll('[data-eco-preset]').forEach(b => {
+  const parts = b.getAttribute('data-eco-preset').split('|');
+  ECO_BREAKS[parts.join('')] = parts;
+});
+function ecoLines(label){
+  if (ECO_BREAKS[label]) return ECO_BREAKS[label];
+  const n = Math.min(4, Math.ceil(label.length / 5)), per = Math.ceil(label.length / n), out = [];
+  for (let i = 0; i < label.length; i += per) out.push(label.slice(i, i + per));
+  return out;
+}
+function ecoItemSVG(it){
+  const sel = it.id === EC().sel;
+  const r = ECO_SYSTEM_R;
+  let s = `<g data-eid="${it.id}">`;
+  if (sel) s += `<g data-ui="sel"><circle class="nd-sel" cx="${f(it.x)}" cy="${f(it.y)}" r="${f(r + 7)}"/></g>`;
+  s += `<circle class="eco-system" cx="${f(it.x)}" cy="${f(it.y)}" r="${f(r)}"/>`;
+  const label = it.label || 'ここに名前';
+  const lines = ecoLines(label);
+  const fs = Math.min(14, 72 / Math.max.apply(null, lines.map(t => t.length)), 60 / lines.length);
+  lines.forEach((t, i) => {
+    const y = it.y + (i - (lines.length - 1) / 2) * fs * 1.18 + fs * 0.36;
+    s += `<text class="eco-t-system" style="font-size:${f(fs)}px" text-anchor="middle" x="${f(it.x)}" y="${f(y)}">${esc(t)}</text>`;
+  });
+  s += `<circle class="hit" cx="${f(it.x)}" cy="${f(it.y)}" r="${f(r)}"/>`;
+  return s + '</g>';
+}
+
+function ecoLinkSVG(l){
+  const pa = ecoPoint(l.a), pb = ecoPoint(l.b);
+  if (!pa || !pb) return '';
+  const dx = pb.x - pa.x, dy = pb.y - pa.y, d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+  const x1 = pa.x + ux * (pa.r + 4), y1 = pa.y + uy * (pa.r + 4), x2 = pb.x - ux * (pb.r + 4), y2 = pb.y - uy * (pb.r + 4);
+  if (l.type === 'plain') return `<line class="rel-plain" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  if (l.type === 'thin')  return `<line class="rel-thin"  x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  if (l.type === 'good')  return `<line class="eco-good"  x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`;
+  const len = Math.hypot(x2 - x1, y2 - y1), steps = Math.max(4, Math.round(len / 13));
+  let dpath = `M${f(x1)} ${f(y1)}`;
+  for (let i = 1; i <= steps; i++){
+    const t = i / steps, o = (i % 2 ? 1 : -1) * (i === steps ? 0 : 5.5);
+    dpath += ` L${f(x1 + (x2 - x1) * t + nx * o)} ${f(y1 + (y2 - y1) * t + ny * o)}`;
+  }
+  return `<path class="rel-bad" d="${dpath}"/>`;
+}
+
+function ecoLegendSVG(){
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  if (S.geno.people.length){
+    const gb = genoBounds();
+    x1 = Math.min(x1, gb.x); y1 = Math.min(y1, gb.y);
+    x2 = Math.max(x2, gb.x + gb.w); y2 = Math.max(y2, gb.y + gb.h);
+  }
+  S.ecomap.items.forEach(it => {
+    x1 = Math.min(x1, it.x - ECO_SYSTEM_R); y1 = Math.min(y1, it.y - ECO_SYSTEM_R);
+    x2 = Math.max(x2, it.x + ECO_SYSTEM_R); y2 = Math.max(y2, it.y + ECO_SYSTEM_R);
+  });
+  if (x1 === Infinity) return '';
+  const W = 400, H = 40;
+  let s = `<g transform="translate(${f(x1)},${f(y2 + 30)})">`;
+  s += `<rect class="lg-box" x="0" y="0" width="${W}" height="${H}" rx="8"/>`;
+  const item = (cx, glyph, label) => `<g transform="translate(${cx},${H / 2})">${glyph}</g><text class="t-lg" x="${cx + 15}" y="${H / 2 + 4}">${label}</text>`;
+  const line = cls => `<line class="${cls}" x1="-11" y1="0" x2="11" y2="0"/>`;
+  const zig = `<path class="rel-bad" d="M-11 0 L-5 -5 L0 5 L5 -5 L11 0"/>`;
+  s += item(26, line('eco-good'), '良好');
+  s += item(100, line('rel-plain'), 'ふつう');
+  s += item(190, line('rel-thin'), '疎遠');
+  s += item(270, zig, '不和');
+  return s + '</g>';
+}
+
+function renderEcomap(){
+  let s = '';
+  if (G().show.house) s += houseSVG();
+  S.geno.unions.forEach(u => { s += unionSVG(u); });
+  S.geno.links.forEach(l => { s += relSVG(l); });
+  S.ecomap.links.forEach(l => { s += ecoLinkSVG(l); });
+  S.geno.people.forEach(p => { s += nodeSVG(p, true); });
+  S.ecomap.items.forEach(it => { s += ecoItemSVG(it); });
+  if (EC().show.legend && (S.geno.people.length || S.ecomap.items.length)) s += ecoLegendSVG();
+  return s;
+}
+
+/* =========================================================
+   4b. 身体状況図
+   ========================================================= */
+/* 人の絵は 100×220 の枠の中で描き、置くときに好きな大きさへ拡大縮小する。
+   正面・背面で絵そのものは変えず（ピクトグラムなので描き分けない）、
+   「本人から見た右・左」の小さな文字とキャプションだけを向きに合わせて変える。
+   正面は鏡写し（本人の右手側が図の左）、背面はそのまま。 */
+const FIGURE_GLYPH =
+  '<circle class="bf" cx="50" cy="25" r="20"/>' +            // 頭
+  '<rect class="bf" x="29" y="48" width="42" height="63" rx="20"/>' + // 胴体（少しほっそり・角を丸く）
+  '<line class="bf-l" x1="32" y1="58" x2="17" y2="128"/>' +  // 左腕
+  '<line class="bf-l" x1="68" y1="58" x2="83" y2="128"/>' +  // 右腕
+  '<circle class="bf" cx="17" cy="130" r="7"/>' +            // 左手
+  '<circle class="bf" cx="83" cy="130" r="7"/>' +            // 右手
+  '<line class="bf-l" x1="39" y1="108" x2="32" y2="207"/>' + // 左脚
+  '<line class="bf-l" x1="61" y1="108" x2="68" y2="207"/>' + // 右脚
+  '<circle class="bf" cx="32" cy="210" r="7"/>' +            // 左足
+  '<circle class="bf" cx="68" cy="210" r="7"/>';             // 右足
+
+/* 正面・背面は最初から固定で表示する背景の絵。動かす・複製する必要はないので
+   items には入れず、ただの飾りとして描く（タップしても何も起きない）。 */
+const FIGURE_W = 100, FIGURE_H = 220, FIGURE_GAP = 140;
+function oneFigureSVG(x, y, mirrored, cap, leftTxt, rightTxt){
+  let s = `<g transform="translate(${f(x)},${f(y)})">`;
+  s += `<g transform="scale(${f(FIGURE_W / 100)},${f(FIGURE_H / 220)})">${FIGURE_GLYPH}</g>`;
+  s += `<text class="bf-rl" text-anchor="middle" x="${f(FIGURE_W * 0.06)}" y="${f(FIGURE_H * 0.6)}">${leftTxt}</text>`;
+  s += `<text class="bf-rl" text-anchor="middle" x="${f(FIGURE_W * 0.94)}" y="${f(FIGURE_H * 0.6)}">${rightTxt}</text>`;
+  s += `<text class="bf-cap" x="${f(FIGURE_W / 2)}" y="${f(FIGURE_H + 18)}">${cap}</text>`;
+  return s + '</g>';
+}
+function staticFiguresSVG(){
+  const halfGap = FIGURE_GAP / 2, y = -FIGURE_H / 2;
+  let s = oneFigureSVG(-halfGap - FIGURE_W, y, true, '正面（本人から見て）', 'R', 'L');
+  s += oneFigureSVG(halfGap, y, false, '背面（本人から見て）', 'L', 'R');
+  return s;
+}
+
+function arrowSVG(it){
+  const sel = it.id === BD().sel;
+  const dx = it.tx - it.x, dy = it.ty - it.y, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const hl = 11, hw = 7;
+  const bx = it.tx - ux * hl, by = it.ty - uy * hl;
+  let s = `<g data-bid="${it.id}">`;
+  s += `<line class="ar-hit" x1="${f(it.x)}" y1="${f(it.y)}" x2="${f(it.tx)}" y2="${f(it.ty)}"/>`;
+  s += `<line class="ar-ln" x1="${f(it.x)}" y1="${f(it.y)}" x2="${f(bx)}" y2="${f(by)}"/>`;
+  s += `<polygon class="ar-head" points="${f(it.tx)},${f(it.ty)} ${f(bx + nx * hw)},${f(by + ny * hw)} ${f(bx - nx * hw)},${f(by - ny * hw)}"/>`;
+  if (it.label && it.label.trim()){
+    const anchor = ux >= 0 ? 'start' : 'end';
+    s += `<text class="ar-t" text-anchor="${anchor}" x="${f(it.x - ux * 4)}" y="${f(it.y - uy * 4 - 6)}">${esc(it.label)}</text>`;
+  }
+  if (sel) s += `<g data-ui="sel"><circle class="ar-tip" data-tip="${it.id}" cx="${f(it.tx)}" cy="${f(it.ty)}" r="9"/></g>`;
+  return s + '</g>';
+}
+
+function addArrow(){
+  snapshot();
+  const v = V();
+  const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+  const it = { id: uid('b'), kind: 'arrow', x: cx - 90, y: cy - 60, tx: cx - 20, ty: cy - 5, label: '' };
+  S.body.items.push(it);
+  BD().sel = it.id;
+  refresh();
+}
+function renderBody(){
+  return staticFiguresSVG() + S.body.items.map(arrowSVG).join('');
+}
+
+/* =========================================================
+   5. 画面を描く・動かす
+   ========================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+const sheet = $('sheet'), stage = $('stage');
+let rafId = null;
+
+function syncAspect(){
+  const r = stage.getBoundingClientRect();
+  if (r.width < 10 || r.height < 10) return;
+  V().h = V().w * (r.height / r.width);
+}
+function render(){
+  syncAspect();
+  const v = V();
+  sheet.setAttribute('viewBox', `${f(v.x)} ${f(v.y)} ${f(v.w)} ${f(v.h)}`);
+  const gridOn = S.mode === 'geno' && G().show.grid;
+  let s = `<style>${SVG_CSS}</style>`;
+  s += '<defs><pattern id="gp" width="90" height="90" patternUnits="userSpaceOnUse">'
+     + '<path class="gl2" d="M22.5 0V90M45 0V90M67.5 0V90M0 22.5H90M0 45H90M0 67.5H90"/>'
+     + '<path class="gl1" d="M90 0H0V90"/></pattern></defs>';
+  if (gridOn) s += '<g data-ui="grid"><rect x="-6000" y="-6000" width="12000" height="12000" fill="url(#gp)"/></g>';
+  s += `<g id="content">${S.mode === 'geno' ? renderGeno() : (S.mode === 'ecomap' ? renderEcomap() : renderBody())}</g>`;
+  sheet.innerHTML = s;
+  const r = stage.getBoundingClientRect();
+  $('z-val').textContent = Math.round((r.width / v.w) * 100) + '%';
+}
+function rafRender(){
+  if (rafId) return;
+  rafId = requestAnimationFrame(() => { rafId = null; render(); });
+}
+function refresh(){ render(); syncPanels(); save(); }
+
+function zoomAt(clientX, clientY, k){
+  const r = stage.getBoundingClientRect(), v = V();
+  const sc = v.w / Math.max(1, r.width);
+  const ux = v.x + (clientX - r.left) * sc, uy = v.y + (clientY - r.top) * sc;
+  v.w = clamp(v.w * k, 160, 12000);
+  v.h = v.w * (r.height / Math.max(1, r.width));
+  const sc2 = v.w / Math.max(1, r.width);
+  v.x = ux - (clientX - r.left) * sc2;
+  v.y = uy - (clientY - r.top) * sc2;
+  render(); save();
+}
+function fit(){
+  const g = $('content'); if (!g) return;
+  let b; try { b = g.getBBox(); } catch (e) { return; }
+  const r = stage.getBoundingClientRect();
+  if (r.width < 10) return;
+  const top = $('samplebar').hidden ? 0 : 50, bottom = 50;
+  const full = r.height / r.width, ar = Math.max(120, r.height - top - bottom) / r.width, pad = 24, v = V();
+  if (!b || b.width < 2 || b.height < 2){ v.w = 900; v.h = v.w * full; v.x = -v.w / 2; v.y = -v.h / 2; render(); return; }
+  let w = b.width + pad * 2, h = b.height + pad * 2;
+  if (h / w > ar) w = h / ar; else h = w * ar;
+  v.w = clamp(w, 160, 12000); v.h = v.w * full;
+  v.x = b.x + b.width / 2 - v.w / 2;
+  v.y = b.y + b.height / 2 - v.w * ar / 2 - top * v.w / r.width;
+  render(); save();
+}
+
+/* 図が画面からはみ出しているときだけ、全体が入るように合わせ直す */
+function fitIfCut(){
+  const b = $('content').getBBox(), v = V();
+  const bar = 60 * v.w / Math.max(1, stage.getBoundingClientRect().width);   // 左下のズーム操作にかくれる分
+  if (b.x < v.x || b.y < v.y || b.x + b.width > v.x + v.w || b.y + b.height > v.y + v.h - bar) fit();
+}
+
+/* ---- 指・マウスの操作 ---- */
+const ptrs = new Map();
+let drag = null, pinch = null;
+
+sheet.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2){ drag = null; sheet.classList.remove('dragging'); startPinch(); return; }
+  if (ptrs.size > 2) return;
+  const t = e.target;
+  const tipEl = t.closest ? t.closest('[data-tip]') : null;
+  const pEl = t.closest ? t.closest('[data-pid]') : null;
+  const eEl = t.closest ? t.closest('[data-eid]') : null;
+  const bEl = t.closest ? t.closest('[data-bid]') : null;
+  const base = { sx: e.clientX, sy: e.clientY, moved: 0, snap: false,
+                 tapP: pEl ? pEl.getAttribute('data-pid') : null,
+                 tapE: eEl ? eEl.getAttribute('data-eid') : null,
+                 tapB: bEl ? bEl.getAttribute('data-bid') : null };
+  if (S.mode === 'geno' && pEl){
+    const p = P(base.tapP);
+    if (p) drag = Object.assign(base, { type: 'node', id: p.id, x0: p.x, y0: p.y });
+  } else if (S.mode === 'ecomap' && eEl){
+    const it = EI(base.tapE);
+    if (it) drag = Object.assign(base, { type: 'eitem', id: it.id, x0: it.x, y0: it.y });
+  } else if (S.mode === 'body' && tipEl){
+    const it = BI(tipEl.getAttribute('data-tip'));
+    if (it) drag = Object.assign(base, { type: 'tip', id: it.id, tx0: it.tx, ty0: it.ty });
+  } else if (S.mode === 'body' && bEl){
+    const it = BI(base.tapB);
+    if (it) drag = Object.assign(base, { type: 'bitem', id: it.id, x0: it.x, y0: it.y, tx0: it.tx, ty0: it.ty });
+  }
+  if (!drag){
+    drag = Object.assign(base, { type: 'pan', vx: V().x, vy: V().y });
+    sheet.classList.add('dragging');
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2){ doPinch(); return; }
+  if (!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+  if (drag.moved < 5) return;
+  if (!drag.snap && drag.type !== 'pan'){ snapshot(); drag.snap = true; }
+  const r = stage.getBoundingClientRect();
+  const sc = V().w / Math.max(1, r.width);
+  if (drag.type === 'pan'){ const v = V(); v.x = drag.vx - dx * sc; v.y = drag.vy - dy * sc; }
+  else if (drag.type === 'node'){ const p = P(drag.id); if (p){ p.x = Math.round(drag.x0 + dx * sc); p.y = Math.round(drag.y0 + dy * sc); } }
+  else if (drag.type === 'eitem'){ const it = EI(drag.id); if (it){ it.x = Math.round(drag.x0 + dx * sc); it.y = Math.round(drag.y0 + dy * sc); } }
+  else if (drag.type === 'tip'){
+    const it = BI(drag.id);
+    if (it){ it.tx = drag.tx0 + dx * sc; it.ty = drag.ty0 + dy * sc; }
+  }
+  else if (drag.type === 'bitem'){
+    // 身体図の items は矢印だけなので、tail と tip を同じ量だけ動かす
+    const it = BI(drag.id);
+    if (it){
+      const ddx = dx * sc, ddy = dy * sc;
+      it.x = drag.x0 + ddx; it.y = drag.y0 + ddy;
+      it.tx = drag.tx0 + ddx; it.ty = drag.ty0 + ddy;
+    }
+  }
+  rafRender();
+});
+
+function endPointer(e){
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (!drag) return;
+  const d = drag; drag = null;
+  sheet.classList.remove('dragging');
+  if (d.moved < 5) handleTap(d);
+  refresh();
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+
+function handleTap(d){
+  if (S.mode === 'geno'){
+    if (linkMode){
+      if (!d.tapP){ linkMode = null; linkFirst = null; setHint(''); return; }
+      if (!linkFirst){ linkFirst = d.tapP; G().sel = d.tapP; setHint('もう1人をタップしてください'); return; }
+      if (linkFirst !== d.tapP){
+        snapshot();
+        S.geno.links.push({ id: uid('l'), a: linkFirst, b: d.tapP, type: linkMode });
+      }
+      linkMode = null; linkFirst = null; setHint('');
+      return;
+    }
+    G().sel = d.tapP;
+  } else if (S.mode === 'ecomap'){
+    if (linkMode){
+      const tapped = d.tapE ? { t: 'e', id: d.tapE } : (d.tapP ? { t: 'p', id: d.tapP } : null);
+      if (!tapped){ linkMode = null; linkFirst = null; setHint(''); return; }
+      if (!linkFirst){ linkFirst = tapped; setHint('もう1つをタップしてください'); return; }
+      if (!ecoRefEq(linkFirst, tapped)){
+        snapshot();
+        S.ecomap.links.push({ id: uid('l'), a: linkFirst, b: tapped, type: linkMode });
+      }
+      linkMode = null; linkFirst = null; setHint('');
+      return;
+    }
+    EC().sel = d.tapE;
+  } else {
+    BD().sel = d.tapB;
+  }
+}
+
+function startPinch(){
+  const a = Array.from(ptrs.values());
+  const r = stage.getBoundingClientRect(), v = V();
+  const dd = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
+  const mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+  const sc = v.w / Math.max(1, r.width);
+  pinch = { d: dd, ux: v.x + (mid.x - r.left) * sc, uy: v.y + (mid.y - r.top) * sc, w0: v.w, rect: r };
+}
+function doPinch(){
+  const a = Array.from(ptrs.values());
+  if (a.length < 2 || !pinch) return;
+  const dd = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
+  const mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+  const r = pinch.rect, v = V();
+  v.w = clamp(pinch.w0 * (pinch.d / dd), 160, 12000);
+  v.h = v.w * (r.height / Math.max(1, r.width));
+  const sc = v.w / Math.max(1, r.width);
+  v.x = pinch.ux - (mid.x - r.left) * sc;
+  v.y = pinch.uy - (mid.y - r.top) * sc;
+  rafRender();
+}
+
+sheet.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.12 : 1 / 1.12);
+}, { passive: false });
+
+let toastTimer = null;
+function toast(msg){
+  if (linkMode) return;
+  setHint(msg);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { if (!linkMode) setHint(''); }, 2200);
+}
+function setHint(t, warn){
+  const bar = $('hintbar');
+  if (!t){ bar.hidden = true; return; }
+  $('hinttext').textContent = t;
+  bar.classList.toggle('warn', !!warn);
+  bar.hidden = false;
+}
+
+/* =========================================================
+   6. 左の操作パネル
+   ========================================================= */
+const pname = p => p ? (p.rel || (p.sex === 'm' ? '男性' : p.sex === 'f' ? '女性' : '不明')) : '—';
+const REL_LABEL = { good: '良好', plain: 'ふつう', thin: '疎遠', bad: '不和' };
+
+function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
+
+function syncPanels(){
+  $('pane-geno').hidden = S.mode !== 'geno';
+  $('pane-eco').hidden = S.mode !== 'ecomap';
+  $('pane-body').hidden = S.mode !== 'body';
+  $('mode-geno').setAttribute('aria-selected', String(S.mode === 'geno'));
+  $('mode-eco').setAttribute('aria-selected', String(S.mode === 'ecomap'));
+  $('mode-body').setAttribute('aria-selected', String(S.mode === 'body'));
+  $('samplebar').hidden = !S.sample || S.mode === 'body' || (S.mode === 'ecomap' && !S.ecomap.items.length);
+  $('clear-which').textContent = (S.mode === 'geno' ? 'ジェノグラム' : S.mode === 'ecomap' ? 'エコマップ' : '身体図') + 'だけ';
+  $('btn-sample').hidden = S.mode === 'body';
+  $('btn-undo').disabled = hist.length === 0;
+  if (S.mode === 'geno') syncGeno(); else if (S.mode === 'ecomap') syncEco(); else syncBody();
+}
+
+function syncGeno(){
+  const p = P(G().sel);
+  $('who').textContent = p ? pname(p) : 'なし';
+  const hintEl = $('who-hint');
+  if (p && S.geno.people.some(q => q.index)){
+    hintEl.innerHTML = 'ここに「子」を足すと本人から見て <b>' + esc(childPreviewTerm(p)) + '</b> になります';
+    hintEl.hidden = false;
+  } else {
+    hintEl.hidden = true;
+  }
+  const hasPeople = S.geno.people.length > 0;
+  $('add-first').hidden = hasPeople;
+  $('add-rel').hidden = !hasPeople;
+  document.querySelectorAll('#add-rel .chipbtn').forEach(b => { b.disabled = !p; });
+  ['f-age', 'f-rel', 'f-note', 'f-index', 'f-key', 'f-dead', 'f-live'].forEach(id => { $(id).disabled = !p; });
+  $('btn-del-person').disabled = !p;
+  document.querySelectorAll('#seg-sex button').forEach(b => {
+    b.disabled = !p;
+    b.setAttribute('aria-pressed', String(!!p && p.sex === b.getAttribute('data-sex')));
+  });
+  setVal('f-age',  p ? (p.age  || '') : '');
+  setVal('f-rel',  p ? (p.rel  || '') : '');
+  setVal('f-note', p ? (p.note || '') : '');
+  [['f-index', 'index', 'tg-index'], ['f-key', 'key', 'tg-key'], ['f-dead', 'dead', 'tg-dead'], ['f-live', 'live', 'tg-live']]
+    .forEach(t => { const on = !!(p && p[t[1]]); $(t[0]).checked = on; $(t[2]).classList.toggle('on', on); });
+
+  const us = p ? unionsOf(p.id) : [];
+  $('unions').innerHTML = us.length ? us.map(u => {
+    const other = P(u.a === p.id ? u.b : u.a);
+    return `<div class="unionrow"><span>${esc(pname(other))}と</span><select data-uid="${u.id}">`
+      + '<option value="married">婚姻</option><option value="partner">内縁・事実婚</option>'
+      + '<option value="separated">別居</option><option value="divorced">離婚</option></select></div>';
+  }).join('') : '';
+  us.forEach(u => { const sel = document.querySelector(`select[data-uid="${u.id}"]`); if (sel) sel.value = u.type; });
+
+  $('linklist').innerHTML = S.geno.links.length ? S.geno.links.map(l =>
+    `<div class="linkrow"><span>${esc(pname(P(l.a)))} — ${esc(pname(P(l.b)))}：${REL_LABEL[l.type] || ''}</span>`
+    + `<button class="xbtn" type="button" data-dellink="${l.id}" aria-label="この線を消す">×</button></div>`).join('') : '';
+}
+
+function syncEco(){
+  const it = EI(EC().sel);
+  $('e-empty').hidden = !!it;
+  $('insp-eco').hidden = !it;
+  if (it) setVal('e-label', it.label || '');
+  $('eco-linklist').innerHTML = S.ecomap.links.length ? S.ecomap.links.map(l => {
+    const an = ecoRefLabel(l.a), bn = ecoRefLabel(l.b);
+    return `<div class="linkrow"><span>${esc(an)} — ${esc(bn)}：${REL_LABEL[l.type] || ''}</span>`
+      + `<button class="xbtn" type="button" data-delelink="${l.id}" aria-label="この線を消す">×</button></div>`;
+  }).join('') : '';
+}
+
+function syncBody(){
+  const it = BI(BD().sel);
+  $('b-empty').hidden = !!it;
+  $('insp-body').hidden = !it;
+  if (it) setVal('b-label', it.label || '');
+}
+
+/* =========================================================
+   7. ボタンをつなぐ
+   ========================================================= */
+let dirtyField = null;
+function bindText(id, apply){
+  const el = $(id);
+  el.addEventListener('focus', () => { dirtyField = null; });
+  el.addEventListener('input', () => {
+    if (dirtyField !== id){ snapshot(); dirtyField = id; }
+    apply(el.value);
+    render(); save();
+    $('btn-undo').disabled = hist.length === 0;
+  });
+}
+function bindCheck(id, apply){
+  $(id).addEventListener('change', () => { snapshot(); apply($(id).checked); refresh(); });
+}
+
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+  S.mode = b.getAttribute('data-mode');
+  linkMode = null; linkFirst = null;
+  setHint('');
+  refresh();
+  fitIfCut();
+}));
+
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () =>
+  addRelative(b.getAttribute('data-add'), b.getAttribute('data-sex'), b.getAttribute('data-order'))));
+document.querySelectorAll('[data-first]').forEach(b => b.addEventListener('click', () =>
+  addRelative('first', b.getAttribute('data-first'))));
+
+document.querySelectorAll('[data-link]').forEach(b => b.addEventListener('click', () => {
+  if (S.geno.people.length < 2){ setHint('先に2人以上置いてください', true); return; }
+  linkMode = b.getAttribute('data-link'); linkFirst = null;
+  setHint('結びたい人を2人、続けてタップしてください');
+}));
+$('linklist').addEventListener('click', e => {
+  const b = e.target.closest('[data-dellink]'); if (!b) return;
+  snapshot();
+  S.geno.links = S.geno.links.filter(l => l.id !== b.getAttribute('data-dellink'));
+  refresh();
+});
+
+bindText('f-age',  v => { const p = P(G().sel); if (p) p.age = v.replace(/[^0-9]/g, '').slice(0, 3); });
+bindText('f-rel',  v => {
+  const p = P(G().sel); if (!p) return;
+  p.rel = v;
+  p.relAuto = v.trim() === '';          // 空にすると、本人中心の続柄に戻る
+});
+$('f-rel').addEventListener('change', () => {
+  const p = P(G().sel);
+  if (p && p.relAuto){ retitleAll(); refresh(); }
+});
+bindText('f-note', v => { const p = P(G().sel); if (p) p.note = v; });
+[['f-index', 'index'], ['f-key', 'key'], ['f-dead', 'dead'], ['f-live', 'live']].forEach(t => {
+  bindCheck(t[0], on => {
+    const p = P(G().sel); if (!p) return;
+    if (t[1] === 'index' && on){
+      S.geno.people.forEach(q => { q.index = false; });
+      p.relAuto = true;                 // 本人が変われば、続柄は本人中心に付け直す
+    }
+    p[t[1]] = on;
+    if (t[1] === 'index' || t[1] === 'dead') retitleAll();
+  });
+});
+document.querySelectorAll('#seg-sex button').forEach(b => b.addEventListener('click', () => {
+  const p = P(G().sel); if (!p) return;
+  snapshot(); p.sex = b.getAttribute('data-sex'); retitleAll(); refresh();
+}));
+$('unions').addEventListener('change', e => {
+  const sel = e.target.closest('select[data-uid]'); if (!sel) return;
+  const u = U(sel.getAttribute('data-uid')); if (!u) return;
+  snapshot(); u.type = sel.value; refresh();
+});
+$('btn-del-person').addEventListener('click', () => { if (G().sel) deletePerson(G().sel); });
+
+bindCheck('sw-house',  v => { G().show.house = v; });
+bindCheck('sw-legend', v => { G().show.legend = v; });
+bindCheck('sw-grid-g', v => { G().show.grid = v; });
+
+document.querySelectorAll('[data-eco-preset]').forEach(b => b.addEventListener('click', () => addEcoSystem(b.getAttribute('data-eco-preset').replace(/\|/g, ''))));
+$('btn-eco-system').addEventListener('click', () => addEcoSystem(''));
+bindText('e-label', v => { const it = EI(EC().sel); if (it) it.label = v; });
+$('btn-del-eco').addEventListener('click', () => { if (EC().sel) deleteEcoItem(EC().sel); });
+document.querySelectorAll('[data-elink]').forEach(b => b.addEventListener('click', () => {
+  if (S.geno.people.length + S.ecomap.items.length < 2){ setHint('先に2つ以上置いてください', true); return; }
+  linkMode = b.getAttribute('data-elink'); linkFirst = null;
+  setHint('結びたい2つ（家族の誰か、または資源の円）を続けてタップしてください');
+}));
+$('eco-linklist').addEventListener('click', e => {
+  const b = e.target.closest('[data-delelink]'); if (!b) return;
+  snapshot();
+  S.ecomap.links = S.ecomap.links.filter(l => l.id !== b.getAttribute('data-delelink'));
+  refresh();
+});
+bindCheck('sw-eco-legend', v => { EC().show.legend = v; });
+
+$('btn-add-arrow').addEventListener('click', addArrow);
+bindText('b-label', v => { const it = BI(BD().sel); if (it) it.label = v; });
+$('btn-del-body').addEventListener('click', () => {
+  const it = BI(BD().sel); if (!it) return;
+  snapshot();
+  S.body.items = S.body.items.filter(i => i.id !== it.id);
+  BD().sel = null; refresh();
+});
+
+$('btn-undo').addEventListener('click', undo);
+$('z-in').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.25); });
+$('z-out').addEventListener('click', () => { const r = stage.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25); });
+$('z-fit').addEventListener('click', fit);
+
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace'){
+    if (S.mode === 'geno' && G().sel){ e.preventDefault(); deletePerson(G().sel); }
+    else if (S.mode === 'ecomap' && EC().sel){ e.preventDefault(); deleteEcoItem(EC().sel); }
+    else if (S.mode === 'body' && BD().sel){ e.preventDefault(); $('btn-del-body').click(); }
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+  if (e.key === 'Escape'){ closeModals(); linkMode = null; linkFirst = null; setHint(''); }
+});
+
+/* =========================================================
+   8. 画像で書き出す
+   ========================================================= */
+let lastCanvas = null, lastURL = null;
+
+function closeModals(){ $('modal').hidden = true; $('help').hidden = true; $('pdfmodal').hidden = true; }
+
+function exportImage(){
+  const content = $('content');
+  let b = null;
+  try { b = content.getBBox(); } catch (e) { b = null; }
+  if (!b || b.width < 2 || b.height < 2){
+    setHint('まだ何も描かれていません', true);
+    setTimeout(() => setHint(''), 2600);
+    return;
+  }
+  const pad = 32;
+  const x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2;
+  const clone = sheet.cloneNode(true);
+  clone.setAttribute('xmlns', NS);
+  clone.setAttribute('viewBox', `${f(x)} ${f(y)} ${f(w)} ${f(h)}`);
+  clone.setAttribute('width', Math.round(w));
+  clone.setAttribute('height', Math.round(h));
+  clone.removeAttribute('id');
+  clone.removeAttribute('class');
+  Array.prototype.forEach.call(clone.querySelectorAll('[data-ui="sel"]'), n => n.remove());
+  if (S.mode === 'geno') Array.prototype.forEach.call(clone.querySelectorAll('[data-ui="grid"]'), n => n.remove());
+
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', f(x)); bg.setAttribute('y', f(y));
+  bg.setAttribute('width', f(w)); bg.setAttribute('height', f(h));
+  bg.setAttribute('fill', '#FFFFFF');
+  clone.insertBefore(bg, clone.firstChild);
+  const st = document.createElementNS(NS, 'style');
+  st.textContent = EXPORT_TOKENS + SVG_CSS;
+  clone.insertBefore(st, clone.firstChild);
+
+  const str = new XMLSerializer().serializeToString(clone);
+  const img = new Image();
+  img.onload = () => {
+    const scale = clamp(2400 / Math.max(w, h), 1.2, 3);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    lastCanvas = cv;
+    try { lastURL = cv.toDataURL('image/png'); } catch (e) { lastURL = null; }
+    const pv = $('preview');
+    pv.innerHTML = '';
+    if (lastURL){
+      const el = new Image();
+      el.src = lastURL;
+      el.alt = S.mode === 'geno' ? '書き出したジェノグラム' : (S.mode === 'ecomap' ? '書き出したエコマップ' : '書き出した身体図');
+      pv.appendChild(el);
+    }
+    $('copy-status').textContent = '';
+    $('modal').hidden = false;
+  };
+  img.onerror = () => { setHint('画像にできませんでした。もう一度お試しください', true); setTimeout(() => setHint(''), 3000); };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+}
+
+$('btn-export').addEventListener('click', exportImage);
+$('btn-close').addEventListener('click', closeModals);
+$('btn-help').addEventListener('click', () => { $('help').hidden = false; });
+$('btn-help-close').addEventListener('click', closeModals);
+[$('modal'), $('help'), $('pdfmodal')].forEach(m => m.addEventListener('click', e => { if (e.target === m) closeModals(); }));
+
+$('btn-copy').addEventListener('click', () => {
+  const st = $('copy-status');
+  if (!lastCanvas || !navigator.clipboard || !window.ClipboardItem){
+    st.textContent = 'この環境ではコピーが使えません。画像を長押し（右クリック）して保存してください。';
+    return;
+  }
+  st.textContent = 'コピーしています…';
+  lastCanvas.toBlob(blob => {
+    if (!blob){ st.textContent = 'コピーできませんでした。画像を長押し（右クリック）して保存してください。'; return; }
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      .then(() => { st.textContent = 'コピーしました。貼り付け先で「貼り付け」を押してください。'; })
+      .catch(() => { st.textContent = 'コピーできませんでした。画像を長押し（右クリック）して保存してください。'; });
+  }, 'image/png');
+});
+
+/* 保存のしかたは環境で変わる：claude.ai 上では downloads、ふつうのブラウザでは <a download> */
+let dlPromise = null;
+if (window.claude && typeof window.claude.use === 'function'){
+  try { dlPromise = window.claude.use('downloads'); } catch (e) { dlPromise = null; }
+}
+function pngName(){
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  const base = S.mode === 'geno' ? 'genogram' : (S.mode === 'ecomap' ? 'ecomap' : 'karada');
+  return base + '_'
+    + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.png';
+}
+const HOLD_HINT = '画像を長押し（パソコンは右クリック）して保存してください。';
+
+$('btn-download').addEventListener('click', async () => {
+  const st = $('copy-status');
+  if (!lastCanvas){ st.textContent = HOLD_HINT; return; }
+  const name = pngName();
+  st.textContent = '保存の準備をしています…';
+  let api = null;
+  if (dlPromise){ try { api = await dlPromise; } catch (e) { api = null; } }
+  if (api){
+    lastCanvas.toBlob(blob => {
+      if (!blob){ st.textContent = HOLD_HINT; return; }
+      api.save({ filename: name, data: blob })
+        .then(() => { st.textContent = '保存しました。'; })
+        .catch(err => {
+          const code = err && err.code;
+          if (code === 'declined') st.textContent = '保存をやめました。';
+          else if (code === 'rate_limited') st.textContent = '少し待ってから、もう一度押してください。';
+          else st.textContent = HOLD_HINT;
+        });
+    }, 'image/png');
+    return;
+  }
+  if (!lastURL){ st.textContent = HOLD_HINT; return; }
+  try {
+    const a = document.createElement('a');
+    a.href = lastURL; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    st.textContent = '保存できないときは、' + HOLD_HINT;
+  } catch (e) {
+    st.textContent = HOLD_HINT;
+  }
+});
+
+/* =========================================================
+   8b. PDFでまとめて出力
+   ========================================================= */
+/* ジェノグラム・エコマップ・身体図のうち選んだものを、それぞれ1ページの
+   PDFにまとめる。外部ライブラリは使わず、JPEG画像を貼り込んだだけの
+   最小限のPDFをその場で組み立てる（オフラインで完結させるため）。 */
+function renderInnerFor(mode){
+  return mode === 'geno' ? renderGeno() : (mode === 'ecomap' ? renderEcomap() : renderBody());
+}
+
+function rasterizeMode(mode){
+  return new Promise(resolve => {
+    const content = $('content');
+    content.innerHTML = renderInnerFor(mode);
+    let b = null;
+    try { b = content.getBBox(); } catch (e) { b = null; }
+    if (!b || b.width < 2 || b.height < 2){ resolve(null); return; }
+    const pad = 32;
+    const x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2;
+    const clone = sheet.cloneNode(true);
+    clone.setAttribute('xmlns', NS);
+    clone.setAttribute('viewBox', `${f(x)} ${f(y)} ${f(w)} ${f(h)}`);
+    clone.setAttribute('width', Math.round(w));
+    clone.setAttribute('height', Math.round(h));
+    clone.removeAttribute('id'); clone.removeAttribute('class');
+    Array.prototype.forEach.call(clone.querySelectorAll('[data-ui="sel"]'), n => n.remove());
+    if (mode === 'geno') Array.prototype.forEach.call(clone.querySelectorAll('[data-ui="grid"]'), n => n.remove());
+    const bg = document.createElementNS(NS, 'rect');
+    bg.setAttribute('x', f(x)); bg.setAttribute('y', f(y));
+    bg.setAttribute('width', f(w)); bg.setAttribute('height', f(h));
+    bg.setAttribute('fill', '#FFFFFF');
+    clone.insertBefore(bg, clone.firstChild);
+    const st = document.createElementNS(NS, 'style');
+    st.textContent = EXPORT_TOKENS + SVG_CSS;
+    clone.insertBefore(st, clone.firstChild);
+    const str = new XMLSerializer().serializeToString(clone);
+    const img = new Image();
+    img.onload = () => {
+      const scale = clamp(1800 / Math.max(w, h), 1.2, 3);
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      resolve(cv);
+    };
+    img.onerror = () => resolve(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+  });
+}
+
+function canvasToJpegBytes(cv, quality){
+  const durl = cv.toDataURL('image/jpeg', quality || 0.9);
+  const b64 = durl.split(',')[1];
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+/* JPEGをそのまま流し込んだだけの最小限のPDF（1ページ＝1図、A4に収まるよう縮小） */
+function buildPdf(pages){
+  const A4 = { w: 595, h: 842 };
+  const MARGIN = 24;
+  const enc = new TextEncoder();
+  const parts = [];
+  let offset = 0;
+  const offsets = [];
+  function write(strOrBytes){
+    const b = typeof strOrBytes === 'string' ? enc.encode(strOrBytes) : strOrBytes;
+    parts.push(b);
+    offset += b.length;
+  }
+  function beginObj(num){ offsets[num] = offset; write(num + ' 0 obj\n'); }
+  function endObj(){ write('endobj\n'); }
+
+  const n = pages.length;
+  const pagesObjNum = 2;
+  const pageNums = [];
+  for (let i = 0; i < n; i++) pageNums.push({ page: 3 + i * 3, content: 4 + i * 3, image: 5 + i * 3 });
+  const totalObjects = 2 + n * 3;
+
+  write('%PDF-1.4\n');
+  write(Uint8Array.from([0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+
+  beginObj(1);
+  write('<< /Type /Catalog /Pages ' + pagesObjNum + ' 0 R >>\n');
+  endObj();
+
+  beginObj(2);
+  write('<< /Type /Pages /Kids [' + pageNums.map(p => p.page + ' 0 R').join(' ') + '] /Count ' + n + ' >>\n');
+  endObj();
+
+  pages.forEach((pg, i) => {
+    const nums = pageNums[i];
+    const landscape = pg.w > pg.h;
+    const pageW = landscape ? A4.h : A4.w, pageH = landscape ? A4.w : A4.h;
+    const availW = pageW - MARGIN * 2, availH = pageH - MARGIN * 2;
+    const scale = Math.min(availW / pg.w, availH / pg.h);
+    const drawW = pg.w * scale, drawH = pg.h * scale;
+    const x = (pageW - drawW) / 2, y = (pageH - drawH) / 2;
+    const content = 'q ' + drawW.toFixed(2) + ' 0 0 ' + drawH.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im0 Do Q';
+    const contentBytes = enc.encode(content);
+
+    beginObj(nums.page);
+    write('<< /Type /Page /Parent ' + pagesObjNum + ' 0 R /MediaBox [0 0 ' + pageW + ' ' + pageH + '] '
+      + '/Resources << /XObject << /Im0 ' + nums.image + ' 0 R >> >> /Contents ' + nums.content + ' 0 R >>\n');
+    endObj();
+
+    beginObj(nums.content);
+    write('<< /Length ' + contentBytes.length + ' >>\nstream\n');
+    write(contentBytes);
+    write('\nendstream\n');
+    endObj();
+
+    beginObj(nums.image);
+    write('<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h
+      + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>\nstream\n');
+    write(pg.bytes);
+    write('\nendstream\n');
+    endObj();
+  });
+
+  const xrefStart = offset;
+  write('xref\n0 ' + (totalObjects + 1) + '\n');
+  write('0000000000 65535 f \n');
+  for (let i = 1; i <= totalObjects; i++) write(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+  write('trailer\n<< /Size ' + (totalObjects + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF');
+
+  let total = 0;
+  parts.forEach(p => { total += p.length; });
+  const out = new Uint8Array(total);
+  let pos = 0;
+  parts.forEach(p => { out.set(p, pos); pos += p.length; });
+  return out;
+}
+
+function pdfName(){
+  const d = new Date(), p2 = n => String(n).padStart(2, '0');
+  return 'sakuzu_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.pdf';
+}
+
+async function makePdf(){
+  const want = [];
+  if ($('pdf-geno').checked) want.push('geno');
+  if ($('pdf-eco').checked) want.push('ecomap');
+  if ($('pdf-body').checked) want.push('body');
+  const st = $('pdf-status');
+  if (!want.length){ st.textContent = '出力する図を1つ以上選んでください。'; return; }
+  $('btn-pdf-make').disabled = true;
+  st.textContent = '作成しています…';
+  const pages = [];
+  for (let i = 0; i < want.length; i++){
+    const cv = await rasterizeMode(want[i]);
+    if (cv) pages.push({ bytes: canvasToJpegBytes(cv), w: cv.width, h: cv.height });
+  }
+  refresh();   // 画面はいま選んでいるモードの表示に戻す
+  if (!pages.length){
+    st.textContent = 'まだ何も描かれていません。';
+    $('btn-pdf-make').disabled = false;
+    return;
+  }
+  const bytes = buildPdf(pages);
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const name = pdfName();
+  st.textContent = '保存の準備をしています…';
+  let api = null;
+  if (dlPromise){ try { api = await dlPromise; } catch (e) { api = null; } }
+  if (api){
+    api.save({ filename: name, data: blob })
+      .then(() => { st.textContent = '保存しました。'; })
+      .catch(err => {
+        const code = err && err.code;
+        if (code === 'declined') st.textContent = '保存をやめました。';
+        else if (code === 'rate_limited') st.textContent = '少し待ってから、もう一度押してください。';
+        else st.textContent = '保存できませんでした。';
+      })
+      .finally(() => { $('btn-pdf-make').disabled = false; });
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    st.textContent = '保存しました（保存先はブラウザの設定によります）。';
+  } catch (e) {
+    st.textContent = '保存できませんでした。';
+  }
+  $('btn-pdf-make').disabled = false;
+}
+
+$('btn-pdf').addEventListener('click', () => { $('pdf-status').textContent = ''; $('pdfmodal').hidden = false; });
+$('btn-pdf-close').addEventListener('click', closeModals);
+$('btn-pdf-make').addEventListener('click', makePdf);
+
+/* =========================================================
+   9. 例のデータ
+   ========================================================= */
+function sampleGeno(){
+  const mk = (id, o) => Object.assign(newPerson({ id: id }), o);
+  const B = mk('sB', { x: -140, y: 0,   sex: 'm', age: '88', rel: '夫', dead: true });
+  const A = mk('sA', { x: 0,    y: 0,   sex: 'f', age: '84', rel: '本人', index: true, live: true, note: '要介護2' });
+  const C = mk('sC', { x: -230, y: 150, sex: 'm', age: '58', rel: '長男', key: true, note: '隣の市' });
+  const F = mk('sF', { x: -70,  y: 150, sex: 'f', age: '55', rel: '長女', live: true, note: '日中は仕事' });
+  const D = mk('sD', { x: -370, y: 150, sex: 'f', age: '55', rel: '嫁' });
+  const E = mk('sE', { x: -300, y: 300, sex: 'm', age: '24', rel: '孫' });
+  const u1 = { id: 'su1', a: 'sB', b: 'sA', type: 'married' };
+  const u2 = { id: 'su2', a: 'sD', b: 'sC', type: 'married' };
+  C.pu = 'su1'; F.pu = 'su1'; E.pu = 'su2';
+  return { people: [B, A, C, F, D, E], unions: [u1, u2], links: [], sel: 'sA', show: { house: true, legend: true, grid: false } };
+}
+function sampleEcomap(){
+  // sampleGeno() の人（sA＝本人、sC＝長男）に、社会資源の円を直接つなぐ
+  const items = [
+    { id: 'ec1', label: 'かかりつけ医', x: 180, y: -110 },
+    { id: 'ec2', label: 'デイサービス', x: 190, y: 10 },
+    { id: 'ec3', label: '近所の友人', x: 170, y: 140 },
+    { id: 'ec4', label: '民生委員', x: -340, y: -10 },
+    { id: 'ec5', label: '行政の窓口', x: -130, y: -140 }
+  ];
+  const links = [
+    { id: 'el1', a: { t: 'p', id: 'sA' }, b: { t: 'e', id: 'ec1' }, type: 'plain' },
+    { id: 'el2', a: { t: 'p', id: 'sA' }, b: { t: 'e', id: 'ec2' }, type: 'good' },
+    { id: 'el3', a: { t: 'p', id: 'sA' }, b: { t: 'e', id: 'ec3' }, type: 'good' },
+    { id: 'el4', a: { t: 'p', id: 'sC' }, b: { t: 'e', id: 'ec4' }, type: 'thin' },
+    { id: 'el5', a: { t: 'p', id: 'sA' }, b: { t: 'e', id: 'ec5' }, type: 'bad' }
+  ];
+  return { items: items, links: links, sel: null, show: { legend: true } };
+}
+function loadSample(){
+  S.geno = sampleGeno();
+  S.ecomap = sampleEcomap();
+  S.sample = true;
+}
+/* 自分で作った家族図があるときは、家族図はそのままにして資源の例だけを足す */
+function sampleAroundFamily(){
+  const me = S.geno.people.find(p => p.index) || S.geno.people[0];
+  const src = sampleEcomap();
+  S.ecomap.items = []; S.ecomap.links = [];
+  src.items.forEach((it, i) => {
+    const at = ecoSpot();
+    S.ecomap.items.push({ id: it.id, label: it.label, x: at.x, y: at.y });
+    S.ecomap.links.push({ id: uid('l'), a: { t: 'p', id: me.id }, b: { t: 'e', id: it.id }, type: src.links[i].type });
+  });
+  EC().sel = null;
+}
+$('btn-sample').addEventListener('click', () => {
+  snapshot();
+  const own = S.geno.people.length && !S.sample;
+  if (S.mode === 'ecomap' && own) sampleAroundFamily();
+  else if (S.mode === 'geno' && own && S.ecomap.items.length){
+    S.geno = sampleGeno(); S.sample = true; dropLostEcoLinks();
+  }
+  else loadSample();
+  refresh(); fit();
+});
+function endLink(){ linkMode = null; linkFirst = null; setHint(''); }
+/* いま開いている図だけを消す。エコマップ側からは、下敷きの家族図を消さない */
+function clearCurrent(){
+  snapshot();
+  const b = blank();
+  if (S.mode === 'geno'){
+    S.geno = b.geno; S.sample = false;
+    S.ecomap.items = S.ecomap.items.filter(it => !/^ec\d$/.test(it.id));   // 例の資源は、例の家族と一緒に片づける
+    dropLostEcoLinks();
+  }
+  else if (S.mode === 'ecomap') S.ecomap = b.ecomap;
+  else S.body = b.body;
+  endLink(); refresh(); fit();
+}
+function clearAll(){
+  snapshot();
+  const b = blank();
+  S.geno = b.geno; S.ecomap = b.ecomap; S.body = b.body; S.sample = false;
+  endLink(); refresh(); fit();
+}
+$('btn-clear').addEventListener('click', clearCurrent);
+$('btn-clear-all').addEventListener('click', clearAll);
+$('btn-sample-off').addEventListener('click', clearCurrent);
+
+/* =========================================================
+   10. 立ち上げ
+   ========================================================= */
+if (!load()) loadSample();
+render();
+syncPanels();
+fit();
+
+let roTimer = null;
+if (window.ResizeObserver){
+  new ResizeObserver(() => {
+    clearTimeout(roTimer);
+    roTimer = setTimeout(() => { render(); }, 60);
+  }).observe(stage);
+} else {
+  window.addEventListener('resize', () => render());
+}
+$('btn-undo').disabled = true;
+hist = [];
+})();
+</script>
+
+</body>
+</html>
