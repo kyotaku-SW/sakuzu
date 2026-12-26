@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18A0B8">
-<meta name="description" content="ケアマネジャーが家族関係図（ジェノグラム）・エコマップ・身体状況図をその場で作り、画像で書き出すためのツール。">
+<meta name="description" content="ケアマネジャーが家族関係図（ジェノグラム）・エコマップ・身体状況図・間取り図をその場で作り、画像やPDFで書き出すためのツール。">
 <style>
 :root{color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0;font:14px system-ui,sans-serif;background:#F2F7F8}
@@ -12,7 +12,7 @@ img{max-width:100%}
 [hidden]{display:none!important}
 </style>
 <title>ケアマネ作図ノート</title>
-<meta name="claude:search" content="介護支援専門員（ケアマネジャー）が訪問先で、家族関係図（ジェノグラム）・エコマップ・身体状況のイラストをその場で作れるツール。人や円をタップで追加し、ドラッグで動かして、続柄や関係性、症状の位置を書き込んでいく。ミントグリーンとチョコレートブラウンを基調にした、丸みのある柔らかい配色。完成した図はPNG画像として書き出せる、福祉・医療現場の簡易作図ノート。">
+<meta name="claude:search" content="介護支援専門員（ケアマネジャー）が訪問先で、家族関係図（ジェノグラム）・エコマップ・身体状況のイラスト・住宅の間取り図をその場で作れるツール。人や円をタップで追加し、ドラッグで動かして、続柄や関係性、症状の位置を書き込んでいく。間取り図は指でなぞった線がまっすぐに整い、家具や福祉用具を置ける。ミントグリーンとチョコレートブラウンを基調にした、丸みのある柔らかい配色。完成した図はPNG画像やPDFとして書き出せる、福祉・医療現場の簡易作図ノート。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
@@ -29,7 +29,7 @@ html,body{height:100%}
   --rule:#CFE2E6; --rule-soft:#E3EEF0; --grid:#D6E6E9;
   --indigo:#18A0B8; --indigo-ink:#117E92; --indigo-soft:#D8EEF2;
   --verm:#C0432A; --verm-soft:#F3DCD4;
-  --yellow:#E8A93C; --yellow-ink:#B8791F; --yellow-soft:#FBEACB;
+  --yellow:#E8A93C; --yellow-ink:#B8791F; --yellow-soft:#FBEACB; --m-ic:transparent;
   --eco:#4B9A3F; --eco-ink:#2F7A29;
   --shadow:0 1px 2px rgba(58,44,32,.10), 0 8px 22px rgba(58,44,32,.07);
   --font-ui:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
@@ -42,7 +42,7 @@ html,body{height:100%}
     --rule:#2E4448; --rule-soft:#213335; --grid:#293C3F;
     --indigo:#52C7DE; --indigo-ink:#8FE0F0; --indigo-soft:#123238;
     --verm:#E8735A; --verm-soft:#3A2520;
-    --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15;
+    --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15; --m-ic:#E7F3F5;
     --eco:#6FD764; --eco-ink:#9CEB90;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.30);
   }
@@ -53,7 +53,7 @@ html,body{height:100%}
   --rule:#2E4448; --rule-soft:#213335; --grid:#293C3F;
   --indigo:#52C7DE; --indigo-ink:#8FE0F0; --indigo-soft:#123238;
   --verm:#E8735A; --verm-soft:#3A2520;
-  --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15;
+  --yellow:#EFC264; --yellow-ink:#F5D790; --yellow-soft:#3C2E15; --m-ic:#E7F3F5;
   --eco:#6FD764; --eco-ink:#9CEB90;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.30);
 }
@@ -102,7 +102,7 @@ body{
 /* ---------- layout ---------- */
 .body{
   flex:1 1 auto; min-height:0; display:grid;
-  grid-template-columns:282px 1fr; grid-template-areas:"side stage";
+  grid-template-columns:320px minmax(0,1fr); grid-template-areas:"side stage";
 }
 .side{
   grid-area:side; background:var(--surface); border-right:1px solid var(--rule);
@@ -115,6 +115,12 @@ body{
   .side{border-right:0; border-top:1px solid var(--rule); max-height:47vh; padding-left:16px; padding-right:16px}
   .topacts{width:100%; margin-left:0}
   .topacts .btn{flex:1}
+  .modeswitch{width:100%}
+  .mode{flex:1; padding:8px 4px; white-space:nowrap}
+}
+@media (max-width:560px){
+  .topacts{flex-wrap:wrap}
+  .topacts .btn{flex:1 1 40%}
 }
 
 /* ---------- side panel ---------- */
@@ -246,6 +252,53 @@ body{
 .sheetacts{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
 .sheetacts .btn{flex:1 1 150px}
 .status{font-size:14px; color:var(--indigo); min-height:20px; margin-top:8px; font-weight:700}
+/* ---------- 間取り図 ---------- */
+#m-stage{
+  --paper:#F2F7F8; --surface:#FFFFFF; --surface2:#E7F3F5; --ink:#3A2C20; --ink-soft:#5C4A3B; --rule:#C3DBE0;
+  --indigo:#18A0B8; --verm:#C0432A; --verm-soft:#F9E7E2; --yellow:#E8A93C;
+  color-scheme:light; color:var(--ink); position:absolute; inset:0; background:var(--paper);
+}
+#m-stage.off{visibility:hidden; pointer-events:none}   /* 隠れていてもPDF用に大きさを測れるよう、display:none にはしない */
+#m-stage.off *{pointer-events:none!important}
+.md button,.md input{font-family:inherit; color:inherit}
+.md button{appearance:none; cursor:pointer; touch-action:manipulation}
+.md .btn{font-size:17px; min-height:46px; padding:8px 14px; white-space:nowrap}
+.md .btn.danger{color:var(--verm); border-color:var(--verm)}
+.m-lead{margin:0 0 6px; font-size:16px; color:var(--ink-soft)}
+.m-modes{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px}
+.m-mode{font-size:18px; font-weight:700; min-height:62px; border-radius:12px; background:var(--surface2); border:2px solid var(--rule); line-height:1.35}
+.m-mode[aria-pressed="true"]{background:#117E92; border-color:#117E92; color:#fff}
+.md details{border-top:1px solid var(--rule); padding:4px 0}
+.md summary{cursor:pointer; font-size:18px; font-weight:700; min-height:46px; padding:9px 2px}
+.md .chips{display:grid; grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); gap:8px; padding-bottom:10px}
+.md .chip{font-size:17px; font-weight:700; min-height:50px; padding:6px; border-radius:10px; background:var(--surface2); border:1.5px solid var(--rule); line-height:1.3; word-break:keep-all; overflow-wrap:anywhere}
+.md .chip.st{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-height:88px}
+.md .chip svg{width:52px; height:44px; display:block; background:var(--m-ic); border-radius:6px}
+.md .chip:hover{border-color:var(--indigo)}
+.md .chip[aria-pressed="true"]{background:var(--yellow-soft); border-color:var(--yellow); box-shadow:0 0 0 2px var(--yellow)}
+#m-sheet{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; background:var(--paper)}
+#m-sheet.draw,#m-sheet.put{cursor:crosshair}
+.m-hint{position:absolute; left:12px; top:12px; max-width:calc(100% - 260px); pointer-events:none; background:#117E92; color:#fff; font-size:17px; font-weight:700; padding:8px 16px; border-radius:14px; box-shadow:var(--shadow); line-height:1.45}
+.m-hint.put{background:var(--yellow); color:var(--ink)}
+.m-zoom{position:absolute; right:12px; top:12px; display:flex; gap:4px; background:var(--surface); border:1px solid var(--rule); border-radius:12px; padding:4px; box-shadow:var(--shadow)}
+.m-zoom button{border:0; background:none; font-size:17px; font-weight:700; min-width:46px; min-height:46px; border-radius:8px; padding:4px 10px}
+.m-zoom button:hover{background:var(--surface2)}
+.m-start{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px,calc(100% - 32px)); text-align:center; pointer-events:none}
+.m-start svg{width:210px; max-width:60%; height:auto}
+.m-start p{margin:6px 0 12px; font-size:20px; font-weight:700; line-height:1.55}
+.m-selbar{position:absolute; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); display:flex; justify-content:center; pointer-events:none}
+.m-selbar>div{pointer-events:auto; display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; background:var(--surface); border:2px solid var(--indigo); border-radius:14px; padding:8px; box-shadow:var(--shadow)}
+.m-selbar label{display:flex; align-items:center; gap:7px; font-size:16px; font-weight:700}
+.m-selbar input{width:170px; font-size:18px; min-height:46px; padding:6px 10px; border:1.5px solid var(--rule); border-radius:9px; background:var(--surface2)}
+.m-toast{position:absolute; left:50%; top:80px; transform:translateX(-50%); background:var(--ink); color:#fff; font-size:17px; font-weight:700; padding:9px 18px; border-radius:12px; pointer-events:none; max-width:calc(100% - 24px)}
+.m-start .btn{pointer-events:auto}
+@media (max-width:820px){
+  .body:has(#m-stage:not(.off)) .side{max-height:36vh}   /* かく場所を広めにとる */
+}
+@media (max-width:560px){
+  .m-hint{top:76px; max-width:calc(100% - 24px); font-size:16px; padding:6px 12px}
+  .m-toast{top:124px; width:max-content}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
 </style>
 
@@ -257,6 +310,7 @@ body{
     <button class="mode" id="mode-geno" data-mode="geno" role="tab" aria-selected="true">ジェノグラム</button>
     <button class="mode" id="mode-eco" data-mode="ecomap" role="tab" aria-selected="false">エコマップ</button>
     <button class="mode" id="mode-body" data-mode="body" role="tab" aria-selected="false">身体図</button>
+    <button class="mode" id="mode-madori" data-mode="madori" role="tab" aria-selected="false">間取り図</button>
   </div>
   <div class="topacts">
     <button class="btn ghost" id="btn-undo" type="button">元に戻す</button>
@@ -518,6 +572,17 @@ body{
       </div>
     </div>
 
+    <!-- ============ 間取り図 ============ -->
+    <div id="pane-madori" class="md" hidden>
+      <div class="m-modes">
+        <button class="m-mode" id="m-mode-draw" type="button" aria-pressed="true">部屋の線を<br>かく</button>
+        <button class="m-mode" id="m-mode-sel" type="button" aria-pressed="false">選ぶ・<br>動かす</button>
+      </div>
+      <p class="m-lead">下のボタンを押してから、図の置きたい場所をタップします。</p>
+      <div id="m-palette"></div>
+      <div class="checks"><label><input type="checkbox" id="m-sw-names" checked>物の名前を図に出す</label></div>
+    </div>
+
     <!-- ============ 共通 ============ -->
     <div class="group">
       <h3>この図のデータ</h3>
@@ -525,8 +590,8 @@ body{
         <button class="chipbtn" type="button" id="btn-sample">例を読み込む</button>
         <button class="chipbtn" type="button" id="btn-clear">まっさらにする<small id="clear-which"></small></button>
       </div>
-      <button class="btn ghost wide danger" type="button" id="btn-clear-all" style="margin-top:7px">3つの図を全部消す</button>
-      <p class="note">作った図は<b>この端末のブラウザの中だけ</b>に下書きとして残ります。外には送られません。共用の端末を使うときや、書き終わったときは「3つの図を全部消す」で消してください。「まっさらにする」は、<b>いま開いている図だけ</b>を消します。残しておきたい図は<b>画像で書き出し</b>てください。</p>
+      <button class="btn ghost wide danger" type="button" id="btn-clear-all" style="margin-top:7px">4つの図を全部消す</button>
+      <p class="note">作った図は<b>この端末のブラウザの中だけ</b>に下書きとして残ります。外には送られません。共用の端末を使うときや、書き終わったときは「4つの図を全部消す」で消してください。「まっさらにする」は、<b>いま開いている図だけ</b>を消します。残しておきたい図は<b>画像で書き出し</b>てください。</p>
     </div>
   </aside>
 
@@ -542,6 +607,29 @@ body{
       <span class="zoomval" id="z-val">100%</span>
       <button type="button" id="z-in" aria-label="拡大">＋</button>
       <button type="button" id="z-fit">全体を表示</button>
+    </div>
+    <div class="md" id="m-stage">
+      <svg id="m-sheet" class="mz" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" aria-label="間取り図をかく場所"></svg>
+      <div class="m-start" id="m-start" hidden>
+        <svg viewBox="0 0 220 130" aria-hidden="true"><path d="M20 24C60 17 80 26 112 20C113 40 108 52 113 62C140 58 170 66 198 60C203 84 195 96 200 114C140 119 80 109 22 115C16 80 25 60 20 24" fill="none" stroke="#18A0B8" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 11"/></svg>
+        <p>部屋の形を、指やペンで<br>ざっくりなぞってください。<br>まっすぐに整えます。</p>
+        <button class="btn ghost" id="m-b-sample" type="button">例を見る</button>
+      </div>
+      <div class="m-hint" id="m-hint" role="status"></div>
+      <div class="m-toast" id="m-toast" role="status" hidden></div>
+      <div class="m-selbar" id="m-selbar" hidden><div>
+        <label id="m-s-textwrap">文字<input type="text" id="m-s-text" autocomplete="off" maxlength="30"></label>
+        <button class="btn ghost" id="m-s-rot" type="button">回す</button>
+        <button class="btn ghost" id="m-s-big" type="button">大きく</button>
+        <button class="btn ghost" id="m-s-small" type="button">小さく</button>
+        <button class="btn ghost" id="m-s-copy" type="button">もう1つ</button>
+        <button class="btn ghost danger" id="m-s-del" type="button">消す</button>
+      </div></div>
+      <div class="m-zoom">
+        <button type="button" id="m-z-out" aria-label="縮小">−</button>
+        <button type="button" id="m-z-in" aria-label="拡大">＋</button>
+        <button type="button" id="m-z-fit">全体を表示</button>
+      </div>
     </div>
   </section>
 </div>
@@ -568,6 +656,7 @@ body{
       <label><input type="checkbox" id="pdf-geno" checked>ジェノグラム</label>
       <label><input type="checkbox" id="pdf-eco" checked>エコマップ</label>
       <label><input type="checkbox" id="pdf-body" checked>身体図</label>
+      <label><input type="checkbox" id="pdf-madori" checked>間取り図</label>
     </div>
     <div class="sheetacts">
       <button class="btn" type="button" id="btn-pdf-make">PDFを作って保存</button>
@@ -606,6 +695,18 @@ body{
       <li>「矢印＋ラベルを置く」で矢印が出ます。<b>先の丸い印をドラッグ</b>して体の場所へ合わせ、ラベル欄に症状や疾患名を書きます（例：左目に矢印をつけて「白内障」）。</li>
       <li>矢印の線をドラッグすると、矢印ごと移動します。</li>
     </ul>
+    <h4>間取り図</h4>
+    <ul>
+      <li>指やペンで部屋の形を<b>ひと筆で1周</b>なぞると、まっすぐに整います。L字の部屋や、ななめの壁もかけます。</li>
+      <li>となりの部屋の壁の近くでかくと、壁がそろいます。</li>
+      <li>部屋の中に線を1本引くと、間仕切りになります。</li>
+      <li>ボタンを押してから、図の置きたい場所をタップします。</li>
+      <li>ドア・窓・壁の手すりは、壁の近くに置くと壁にくっつきます。</li>
+      <li>「選ぶ・動かす」にして、動かしたい物をドラッグします。</li>
+      <li>壁の線をタップすると、角に丸い印が出ます。印をドラッグすると、部屋の大きさを変えられます。</li>
+      <li>置いた物は「文字」の欄で名前を書き換えられます（例：段差 → 段差5cm）。</li>
+      <li>だいたいの配置を伝えるための図です。<b>寸法は正確ではありません</b>。住宅改修などで寸法が要るときは、実測してください。</li>
+    </ul>
     <h4>画面の操作</h4>
     <ul>
       <li>何もない所をドラッグ＝<b>画面を動かす</b>。2本指＝<b>拡大縮小</b>。「全体を表示」で図全体が入ります。</li>
@@ -614,10 +715,10 @@ body{
     </ul>
     <h4>PDFで出力</h4>
     <ul>
-      <li>「PDFで出力」を押すと、<b>ジェノグラム／エコマップ／身体図</b>のどれを入れるかをチェックで選べます。選んだ図がそれぞれ1ページになったPDFが保存されます。</li>
+      <li>「PDFで出力」を押すと、<b>ジェノグラム／エコマップ／身体図／間取り図</b>のどれを入れるかをチェックで選べます。選んだ図がそれぞれ1ページになったPDFが保存されます。</li>
     </ul>
     <h4>情報の扱い</h4>
-    <p>入力した内容はこの端末のブラウザの中だけで処理され、外部には送信されません。下書きとしてブラウザに残るので、共用端末では、最後に「3つの図を全部消す」を押してください。ジェノグラムに名前を書く欄はなく、続柄（本人・長男など）だけが表示されるので、画面を人に見られても誰の記録か分かりにくくなっています。</p>
+    <p>入力した内容はこの端末のブラウザの中だけで処理され、外部には送信されません。下書きとしてブラウザに残るので、共用端末では、最後に「4つの図を全部消す」を押してください。文字を書く欄には、氏名や住所は書かないでください。ジェノグラムに名前を書く欄はなく、続柄（本人・長男など）だけが表示されるので、画面を人に見られても誰の記録か分かりにくくなっています。</p>
     <div class="sheetacts"><button class="btn" type="button" id="btn-help-close">閉じる</button></div>
   </div>
 </div>
@@ -718,7 +819,7 @@ const EI = id => S.ecomap.items.find(i => i.id === id) || null;
 const BI = id => S.body.items.find(i => i.id === id) || null;
 
 function snapshot(){
-  hist.push(JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, sample: S.sample }));
+  hist.push(JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, madori: MD.data(), sample: S.sample, mode: S.mode }));
   if (hist.length > 60) hist.shift();
   $('btn-undo').disabled = false;
 }
@@ -730,6 +831,9 @@ function undo(){
   S.sample = !!o.sample;
   $('btn-undo').disabled = hist.length === 0;
   linkMode = null; linkFirst = null;
+  MD.load(o.madori);
+  // 間取り図とほかの図をまたいで戻すときは、何が戻ったか分かるよう、その図を開く
+  if (o.mode && (o.mode === 'madori') !== (S.mode === 'madori')){ S.mode = o.mode; setHint(''); }
   refresh();
 }
 
@@ -739,7 +843,7 @@ let saveTimer = null;
 function save(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, mode: S.mode, sample: S.sample, view })); }
+    try { localStorage.setItem(KEY, JSON.stringify({ geno: S.geno, ecomap: S.ecomap, body: S.body, madori: MD.data(), mode: S.mode, sample: S.sample, view: Object.assign({ madori: MD.view() }, view) })); }
     catch (e) { /* 保存できない環境でも図は使える */ }
   }, 450);
 }
@@ -750,8 +854,9 @@ function load(){
     const o = JSON.parse(raw);
     if (!o || !o.geno) return false;
     S.geno = o.geno; S.ecomap = o.ecomap || blank().ecomap; S.body = o.body || blank().body;
-    // 間取り図モードは廃止した。前の版のデータに残っていても読み込まない
-    S.mode = (o.mode === 'ecomap' || o.mode === 'body') ? o.mode : 'geno';
+    // ごく初期の版の間取り図（plan）は形がちがうので読み込まない
+    MD.load(o.madori, o.view && o.view.madori);
+    S.mode = ['ecomap', 'body', 'madori'].includes(o.mode) ? o.mode : 'geno';
     S.sample = !!o.sample;
     if (o.view && o.view.geno) view.geno = o.view.geno;
     if (o.view && o.view.ecomap) view.ecomap = o.view.ecomap;
@@ -1565,6 +1670,7 @@ function syncAspect(){
   V().h = V().w * (r.height / r.width);
 }
 function render(){
+  if (S.mode === 'madori'){ MD.render(); return; }
   syncAspect();
   const v = V();
   sheet.setAttribute('viewBox', `${f(v.x)} ${f(v.y)} ${f(v.w)} ${f(v.h)}`);
@@ -1583,7 +1689,7 @@ function rafRender(){
   if (rafId) return;
   rafId = requestAnimationFrame(() => { rafId = null; render(); });
 }
-function refresh(){ render(); syncPanels(); save(); }
+function refresh(){ syncPanels(); if (S.mode === 'madori') MD.refresh(); else { render(); save(); } }
 
 function zoomAt(clientX, clientY, k){
   const r = stage.getBoundingClientRect(), v = V();
@@ -1777,18 +1883,22 @@ const REL_LABEL = { good: '良好', plain: 'ふつう', thin: '疎遠', bad: '�
 
 function setVal(id, v){ const el = $(id); if (document.activeElement !== el) el.value = v; }
 
+const MODE_NAME = { geno: 'ジェノグラム', ecomap: 'エコマップ', body: '身体図', madori: '間取り図' };
 function syncPanels(){
   $('pane-geno').hidden = S.mode !== 'geno';
   $('pane-eco').hidden = S.mode !== 'ecomap';
   $('pane-body').hidden = S.mode !== 'body';
+  $('pane-madori').hidden = S.mode !== 'madori';
+  $('m-stage').classList.toggle('off', S.mode !== 'madori');
   $('mode-geno').setAttribute('aria-selected', String(S.mode === 'geno'));
   $('mode-eco').setAttribute('aria-selected', String(S.mode === 'ecomap'));
   $('mode-body').setAttribute('aria-selected', String(S.mode === 'body'));
+  $('mode-madori').setAttribute('aria-selected', String(S.mode === 'madori'));
   $('samplebar').hidden = !S.sample || S.mode === 'body' || (S.mode === 'ecomap' && !S.ecomap.items.length);
-  $('clear-which').textContent = (S.mode === 'geno' ? 'ジェノグラム' : S.mode === 'ecomap' ? 'エコマップ' : '身体図') + 'だけ';
+  $('clear-which').textContent = MODE_NAME[S.mode] + 'だけ';
   $('btn-sample').hidden = S.mode === 'body';
   $('btn-undo').disabled = hist.length === 0;
-  if (S.mode === 'geno') syncGeno(); else if (S.mode === 'ecomap') syncEco(); else syncBody();
+  if (S.mode === 'geno') syncGeno(); else if (S.mode === 'ecomap') syncEco(); else if (S.mode === 'body') syncBody();
 }
 
 function syncGeno(){
@@ -1872,6 +1982,7 @@ document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () =
   S.mode = b.getAttribute('data-mode');
   linkMode = null; linkFirst = null;
   setHint('');
+  if (S.mode === 'madori'){ syncPanels(); MD.show(); return; }
   refresh();
   fitIfCut();
 }));
@@ -1967,9 +2078,10 @@ document.addEventListener('keydown', e => {
     if (S.mode === 'geno' && G().sel){ e.preventDefault(); deletePerson(G().sel); }
     else if (S.mode === 'ecomap' && EC().sel){ e.preventDefault(); deleteEcoItem(EC().sel); }
     else if (S.mode === 'body' && BD().sel){ e.preventDefault(); $('btn-del-body').click(); }
+    else if (S.mode === 'madori'){ e.preventDefault(); MD.del(); }
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
-  if (e.key === 'Escape'){ closeModals(); linkMode = null; linkFirst = null; setHint(''); }
+  if (e.key === 'Escape'){ closeModals(); linkMode = null; linkFirst = null; setHint(''); if (S.mode === 'madori') MD.cancel(); }
 });
 
 /* =========================================================
@@ -1979,7 +2091,22 @@ let lastCanvas = null, lastURL = null;
 
 function closeModals(){ $('modal').hidden = true; $('help').hidden = true; $('pdfmodal').hidden = true; }
 
+function showExport(cv){
+  lastCanvas = cv;
+  try { lastURL = cv.toDataURL('image/png'); } catch (e) { lastURL = null; }
+  const pv = $('preview');
+  pv.innerHTML = '';
+  if (lastURL){
+    const el = new Image();
+    el.src = lastURL;
+    el.alt = '書き出した' + MODE_NAME[S.mode];
+    pv.appendChild(el);
+  }
+  $('copy-status').textContent = '';
+  $('modal').hidden = false;
+}
 function exportImage(){
+  if (S.mode === 'madori'){ MD.raster().then(cv => { if (cv) showExport(cv); else MD.toast('まだ何もかかれていません'); }); return; }
   const content = $('content');
   let b = null;
   try { b = content.getBBox(); } catch (e) { b = null; }
@@ -2018,18 +2145,7 @@ function exportImage(){
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    lastCanvas = cv;
-    try { lastURL = cv.toDataURL('image/png'); } catch (e) { lastURL = null; }
-    const pv = $('preview');
-    pv.innerHTML = '';
-    if (lastURL){
-      const el = new Image();
-      el.src = lastURL;
-      el.alt = S.mode === 'geno' ? '書き出したジェノグラム' : (S.mode === 'ecomap' ? '書き出したエコマップ' : '書き出した身体図');
-      pv.appendChild(el);
-    }
-    $('copy-status').textContent = '';
-    $('modal').hidden = false;
+    showExport(cv);
   };
   img.onerror = () => { setHint('画像にできませんでした。もう一度お試しください', true); setTimeout(() => setHint(''), 3000); };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
@@ -2063,7 +2179,7 @@ if (window.claude && typeof window.claude.use === 'function'){
 }
 function pngName(){
   const d = new Date(), p2 = n => String(n).padStart(2, '0');
-  const base = S.mode === 'geno' ? 'genogram' : (S.mode === 'ecomap' ? 'ecomap' : 'karada');
+  const base = { geno: 'genogram', ecomap: 'ecomap', body: 'karada', madori: 'madori' }[S.mode];
   return base + '_'
     + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes()) + '.png';
 }
@@ -2104,7 +2220,7 @@ $('btn-download').addEventListener('click', async () => {
 /* =========================================================
    8b. PDFでまとめて出力
    ========================================================= */
-/* ジェノグラム・エコマップ・身体図のうち選んだものを、それぞれ1ページの
+/* 4つの図のうち選んだものを、それぞれ1ページの
    PDFにまとめる。外部ライブラリは使わず、JPEG画像を貼り込んだだけの
    最小限のPDFをその場で組み立てる（オフラインで完結させるため）。 */
 function renderInnerFor(mode){
@@ -2112,6 +2228,7 @@ function renderInnerFor(mode){
 }
 
 function rasterizeMode(mode){
+  if (mode === 'madori') return MD.raster();
   return new Promise(resolve => {
     const content = $('content');
     content.innerHTML = renderInnerFor(mode);
@@ -2248,6 +2365,7 @@ async function makePdf(){
   if ($('pdf-geno').checked) want.push('geno');
   if ($('pdf-eco').checked) want.push('ecomap');
   if ($('pdf-body').checked) want.push('body');
+  if ($('pdf-madori').checked) want.push('madori');
   const st = $('pdf-status');
   if (!want.length){ st.textContent = '出力する図を1つ以上選んでください。'; return; }
   $('btn-pdf-make').disabled = true;
@@ -2350,6 +2468,7 @@ function sampleAroundFamily(){
   EC().sel = null;
 }
 $('btn-sample').addEventListener('click', () => {
+  if (S.mode === 'madori'){ const had = !MD.blank(); MD.sample(); if (had) MD.toast('例に入れ替えました。「元に戻す」で戻せます'); return; }
   snapshot();
   const own = S.geno.people.length && !S.sample;
   if (S.mode === 'ecomap' && own) sampleAroundFamily();
@@ -2362,6 +2481,7 @@ $('btn-sample').addEventListener('click', () => {
 function endLink(){ linkMode = null; linkFirst = null; setHint(''); }
 /* いま開いている図だけを消す。エコマップ側からは、下敷きの家族図を消さない */
 function clearCurrent(){
+  if (S.mode === 'madori'){ if (!MD.blank()){ snapshot(); MD.clear(); MD.toast('消しました。「元に戻す」で戻せます'); } return; }
   snapshot();
   const b = blank();
   if (S.mode === 'geno'){
@@ -2377,19 +2497,548 @@ function clearAll(){
   snapshot();
   const b = blank();
   S.geno = b.geno; S.ecomap = b.ecomap; S.body = b.body; S.sample = false;
-  endLink(); refresh(); fit();
+  MD.load(null);
+  endLink(); refresh(); if (S.mode !== 'madori') fit();
 }
 $('btn-clear').addEventListener('click', clearCurrent);
 $('btn-clear-all').addEventListener('click', clearAll);
 $('btn-sample-off').addEventListener('click', clearCurrent);
 
 /* =========================================================
+   9b. 間取り図
+   ほかの図とは部品を分けてあり、データの保存・元に戻す・書き出しだけ共通の処理を使う
+   ========================================================= */
+const MD = (host => {
+const f = n => String(Math.round(n * 10) / 10);
+const hyp = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const sheet = $('m-sheet'), stage = $('m-stage');
+
+const CSS = `
+.mz text{font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;fill:#3A2C20;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;font-weight:700}
+.mz .rm{fill:#fff;stroke:none}
+.mz .wl{fill:none;stroke:#3A2C20;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.mz .o{fill:#fff;stroke:#5C4A3B;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.mz .l{fill:none;stroke:#5C4A3B;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.mz .k{fill:#CDEAF0;stroke:#0F7286;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.mz .kl{fill:none;stroke:#0F7286;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.mz .kb{fill:none;stroke:#0F7286;stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
+.mz .gap{fill:#fff;stroke:none}
+.mz .y{fill:none;stroke:#B8791F;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.mz .yf{fill:#B8791F;stroke:none}
+.mz .r{fill:#F9E7E2;stroke:#C0432A;stroke-width:4;stroke-linejoin:round}
+.mz .rl{fill:none;stroke:#C0432A;stroke-width:5;stroke-linecap:round}
+.mz text.rt{fill:#C0432A}
+.mz .hit{fill:transparent;stroke:transparent}
+.mz .wh{fill:none;stroke:transparent;stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+.mz .sw{fill:none;stroke:#18A0B8;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.mz .sb{fill:none;stroke:#18A0B8;stroke-width:3;stroke-dasharray:8 6}
+.mz .hd{fill:#E8A93C;stroke:#fff;stroke-width:3}
+.mz .pen{fill:none;stroke:#18A0B8;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+`;
+
+/* =========================================================
+   間取り図 1. 置けるもの
+   100 = およそ1m。きっちりした縮尺ではなく、見た目の釣り合いのための目安。
+   g は中心を(0,0)として、幅w・高さhの絵を返す
+   ========================================================= */
+const R = (c, x, y, w, h, r) => `<rect class="${c}" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r || 0}"/>`;
+const C = (c, x, y, rx, ry) => `<ellipse class="${c}" cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry === undefined ? rx : ry)}"/>`;
+const D = (c, d) => `<path class="${c}" d="${d}"/>`;
+const box = (c, w, h, r) => R(c, -w / 2, -h / 2, w, h, r);
+const bed = (c, l) => (w, h) => box(c, w, h, 8) + R('o', -w * .32, -h * .45, w * .64, h * .15, 6) + D(l, `M${f(-w / 2)} ${f(-h * .22)}H${f(w / 2)}`);
+
+/* on:'line' は壁の線の上、'side' は壁の脇にくっつく。at:'in' は名前を中に、ほかは下に書く */
+const DEF = {
+  bed:    { n: 'ベッド', w: 100, h: 200, at: 'in', g: bed('o', 'l') },
+  futon:  { n: 'ふとん', w: 100, h: 200, at: 'in', g: (w, h) => box('o', w, h, 22) + R('o', -w * .3, -h * .45, w * .6, h * .13, 9) },
+  table:  { n: '机', w: 120, h: 80, at: 'in', g: (w, h) => box('o', w, h, 8) },
+  chair:  { n: 'いす', w: 46, h: 48, g: (w, h) => R('o', -w / 2, -h * .3, w, h * .8, 7) + R('o', -w / 2, -h / 2, w, h * .2, 5) },
+  sofa:   { n: 'ソファ', w: 160, h: 76, at: 'in', g: (w, h) => box('o', w, h, 12) + D('l', `M${f(-w / 2 + 18)} ${f(h / 2)}V${f(-h / 2 + 18)}H${f(w / 2 - 18)}V${f(h / 2)}`) },
+  tansu:  { n: 'タンス', w: 110, h: 46, at: 'in', g: (w, h) => box('o', w, h, 3) + D('l', `M${f(-w / 2)} ${f(h / 2 - 8)}H${f(w / 2)}`) },
+  tv:     { n: 'テレビ', w: 110, h: 26, g: (w, h) => box('o', w, h, 3) + R('l', -w * .4, -h * .2, w * .8, h * .4, 2) },
+  kitchen:{ n: '台所', w: 180, h: 62, at: 'in', g: (w, h) => box('o', w, h, 3) + R('l', -w * .45, -h * .32, w * .24, h * .64, 6) + C('l', w * .27, 0, h * .15) + C('l', w * .4, 0, h * .15) },
+  toilet: { n: 'トイレ', w: 44, h: 70, g: (w, h) => R('o', -w / 2, -h / 2, w, h * .26, 4) + C('o', 0, h * .13, w * .42, h * .36) + C('l', 0, h * .15, w * .24, h * .22) },
+  bath:   { n: 'お風呂', w: 80, h: 130, at: 'in', g: (w, h) => box('o', w, h, 6) + R('l', -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 20) + C('l', 0, h * .34, 4) },
+  other:  { n: 'その他', w: 90, h: 60, at: 'in', g: (w, h) => box('o', w, h, 6) },
+
+  door:   { n: 'ドア', w: 80, h: 80, thin: 1, quiet: 1, on: 'line', flips: 4, g: w => R('gap', -w / 2, -6, w, 12) + D('l', `M${f(-w / 2)} 0V${f(-w)}A${f(w)} ${f(w)} 0 0 1 ${f(w / 2)} 0`) },
+  slide:  { n: '引き戸', w: 120, h: 16, thin: 1, quiet: 1, on: 'line', g: w => R('gap', -w / 2, -7, w, 14) + D('l', `M${f(-w / 2)} -4H${f(w * .06)}M${f(-w * .06)} 4H${f(w / 2)}M${f(-w / 2)} -8V8M${f(w / 2)} -8V8`) },
+  window: { n: '窓', w: 120, h: 16, thin: 1, quiet: 1, on: 'line', g: w => R('gap', -w / 2, -7, w, 14) + R('o', -w / 2, -6, w, 12) + D('l', `M${f(-w / 2)} 0H${f(w / 2)}`) },
+  genkan: { n: '玄関', w: 90, h: 40, thin: 1, on: 'line', flips: 2, g: w => R('gap', -w / 2, -6, w, 12) + D('l', `M${f(-w / 2)} -9V9M${f(w / 2)} -9V9`) + D('yf', 'M0 -14L-14 12H14Z') },
+  stairs: { n: '階段', w: 86, h: 190, g: (w, h) => { let s = box('o', w, h, 2), n = Math.max(4, Math.round(h / 24)); for (let i = 1; i < n; i++) s += D('l', `M${f(-w / 2)} ${f(-h / 2 + h * i / n)}H${f(w / 2)}`); return s + D('l', `M0 ${f(h / 2 - 12)}V${f(-h / 2 + 12)}M-11 ${f(-h / 2 + 26)}L0 ${f(-h / 2 + 12)}L11 ${f(-h / 2 + 26)}`); } },
+  step:   { n: '段差', w: 100, h: 18, thin: 1, g: w => { let d = `M${f(-w / 2)} 0H${f(w / 2)}`; for (let x = -w / 2 + 8; x <= w / 2 - 4; x += 16) d += `M${f(x)} 0L${f(x + 7)} 10`; return D('y', d); } },
+
+  rail:   { n: '手すり', b: '壁の手すり', w: 100, h: 14, thin: 1, on: 'side', g: w => D('kb', `M${f(-w / 2)} 0H${f(w / 2)}`) + D('kl', `M${f(-w / 2)} -7V7M${f(w / 2)} -7V7`) },
+  okirail:{ n: '置き型手すり', w: 84, h: 52, g: (w, h) => box('k', w, h, 5) + D('kb', `M${f(-w * .36)} ${f(-h * .2)}H${f(w * .36)}`) },
+  pole:   { n: '突っ張り手すり', w: 38, h: 38, g: (w, h) => C('k', 0, 0, w / 2, h / 2) + `<circle r="7" fill="#0F7286"/>` },
+  wcrail: { n: 'トイレ用手すり', w: 72, h: 60, g: (w, h) => D('kb', `M${f(-w / 2 + 4)} ${f(h / 2)}V${f(-h / 2 + 4)}H${f(w / 2 - 4)}V${f(h / 2)}`) },
+  slope:  { n: 'スロープ', w: 80, h: 110, g: (w, h) => box('k', w, h, 3) + D('kl', `M${f(-w * .25)} ${f(h * .3)}L0 ${f(h * .12)}L${f(w * .25)} ${f(h * .3)}M${f(-w * .25)} ${f(h * .06)}L0 ${f(-h * .12)}L${f(w * .25)} ${f(h * .06)}M${f(-w * .25)} ${f(-h * .18)}L0 ${f(-h * .36)}L${f(w * .25)} ${f(-h * .18)}`) },
+  kbed:   { n: '介護ベッド', w: 104, h: 210, at: 'in', g: (w, h) => bed('k', 'kl')(w, h) + D('kb', `M${f(-w / 2)} ${f(-h * .18)}V${f(h * .1)}M${f(w / 2)} ${f(-h * .18)}V${f(h * .1)}`) },
+  wheel:  { n: '車いす', w: 64, h: 96, g: (w, h) => R('k', -w * .34, -h * .3, w * .68, h * .5, 6) + R('k', -w / 2, -h * .34, w * .14, h * .56, 5) + R('k', w * .36, -h * .34, w * .14, h * .56, 5) + D('kl', `M${f(-w * .24)} ${f(-h * .3)}V${f(-h * .48)}M${f(w * .24)} ${f(-h * .3)}V${f(-h * .48)}`) + R('k', -w * .28, h * .3, w * .24, h * .17, 4) + R('k', w * .04, h * .3, w * .24, h * .17, 4) },
+  walker: { n: '歩行器', w: 62, h: 58, g: (w, h) => D('kb', `M${f(-w / 2 + 5)} ${f(h / 2 - 5)}L${f(-w * .32)} ${f(-h / 2 + 7)}H${f(w * .32)}L${f(w / 2 - 5)} ${f(h / 2 - 5)}`) + C('k', -w / 2 + 5, h / 2 - 5, 6) + C('k', w / 2 - 5, h / 2 - 5, 6) },
+  portable:{ n: 'ポータブルトイレ', w: 58, h: 62, g: (w, h) => box('k', w, h, 8) + C('o', 0, h * .1, w * .28, h * .29) + D('kl', `M${f(-w / 2)} ${f(-h * .28)}H${f(w / 2)}`) },
+  shower: { n: 'シャワーチェア', w: 50, h: 52, g: (w, h) => R('k', -w / 2, -h * .28, w, h * .78, 12) + R('k', -w / 2, -h / 2, w, h * .2, 5) + `<circle cx="-9" cy="6" r="3" fill="#0F7286"/><circle cx="9" cy="6" r="3" fill="#0F7286"/>` },
+
+  care:   { n: '注意', w: 50, h: 46, red: 1, g: (w, h) => D('r', `M0 ${f(-h / 2)}L${f(w / 2)} ${f(h / 2)}H${f(-w / 2)}Z`) + D('rl', `M0 ${f(-h * .14)}V${f(h * .16)}M0 ${f(h * .33)}V${f(h * .34)}`) },
+  text:   { n: 'メモ', text: 1, fs: 20 }
+};
+const ROOMS = ['リビング', '台所', '寝室', '和室', '洋室', '本人の部屋', '家族の部屋', 'トイレ', '浴室', '洗面所', '玄関', '廊下', '押入れ', '仏間', '縁側', '庭'];
+const GROUPS = [
+  ['部屋の名前', ROOMS.map(r => ({ t: 'text', label: r })).concat({ t: 'text', label: '', b: '自分で書く' }), true],
+  ['出入口・段差', ['door', 'slide', 'window', 'genkan', 'stairs', 'step'], true],
+  ['家具・設備', ['bed', 'futon', 'table', 'chair', 'sofa', 'tansu', 'tv', 'kitchen', 'toilet', 'bath', 'other'], true],
+  ['福祉用具・手すり', ['rail', 'okirail', 'pole', 'wcrail', 'kbed', 'wheel', 'walker', 'portable', 'shower', 'slope'], true],
+  ['印・メモ', ['care', { t: 'text', label: 'メモ', b: 'メモを書く', memo: 1 }], true]
+];
+
+/* =========================================================
+   間取り図 2. 状態・保存
+   ========================================================= */
+let S = { walls: [], items: [], names: true };
+let sel = null, mode = 'draw', arm = null, view = { x: -450, y: -350, w: 900, h: 700 }, pen = null;
+const W = id => S.walls.find(w => w.id === id), I = id => S.items.find(i => i.id === id);
+const selObj = () => sel && (sel.k === 'w' ? W(sel.id) : I(sel.id)) || null;
+const blankNow = () => !S.walls.length && !S.items.length;
+const snap = () => host.snapshot(), save = () => host.save();
+function load(o, v){
+  S = { walls: [], items: [], names: true }; sel = null; arm = null;
+  if (o && Array.isArray(o.walls) && Array.isArray(o.items)){ S = JSON.parse(JSON.stringify(o)); S.items = S.items.filter(i => DEF[i.t]); }
+  if (v && v.w > 0) view = v;
+}
+
+/* =========================================================
+   間取り図 3. 手書きの線を整える
+   ========================================================= */
+function rdp(p, tol){
+  if (p.length < 3) return p.slice();
+  const a = p[0], b = p[p.length - 1], L = hyp(a, b);
+  let m = -1, at = 0;
+  for (let i = 1; i < p.length - 1; i++){
+    const d = L < 1e-6 ? hyp(p[i], a) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L;
+    if (d > m){ m = d; at = i; }
+  }
+  if (m <= tol) return [a, b];
+  return rdp(p.slice(0, at + 1), tol).slice(0, -1).concat(rdp(p.slice(at), tol));
+}
+const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+function cross(p, d, q, e){
+  const k = d[0] * e[1] - d[1] * e[0];
+  if (Math.abs(k) < 1e-6 * Math.hypot(d[0], d[1]) * Math.hypot(e[0], e[1]) + 1e-9) return null;
+  const t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / k;
+  return [p[0] + d[0] * t, p[1] + d[1] * t];
+}
+function segsOf(walls){
+  const out = [];
+  walls.forEach(w => { const n = w.pts.length; for (let i = 0; i < (w.closed ? n : n - 1); i++) out.push([w.pts[i], w.pts[(i + 1) % n]]); });
+  return out;
+}
+/* ざっくりした線を、折れ曲がりの少ない線に直す。ほぼ水平・垂直なら、ぴったり水平・垂直にする。
+   はっきりななめの線は、ななめのまま残す（四角くない家もかけるように） */
+function tidy(raw, walls){
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, len = 0;
+  raw.forEach((p, i) => { x1 = Math.min(x1, p[0]); x2 = Math.max(x2, p[0]); y1 = Math.min(y1, p[1]); y2 = Math.max(y2, p[1]); if (i) len += hyp(p, raw[i - 1]); });
+  const diag = Math.hypot(x2 - x1, y2 - y1);
+  if (diag < 24) return null;
+  let p = raw, closed = hyp(raw[0], raw[raw.length - 1]) < Math.max(36, diag * .17) && len > diag * 1.8 && area(raw) / diag > 14;
+  if (closed){
+    const c = [(x1 + x2) / 2, (y1 + y2) / 2];
+    let far = 0; raw.forEach((q, i) => { if (hyp(q, c) > hyp(raw[far], c)) far = i; });
+    p = raw.slice(far).concat(raw.slice(0, far + 1));
+  }
+  const v = rdp(p, clamp(diag * .032, 8, 17)), minLen = clamp(diag * .07, 14, 32);
+  let sg = [];
+  for (let i = 0; i < v.length - 1; i++) sg.push({ a: v[i], b: v[i + 1], L: hyp(v[i], v[i + 1]) });
+  const long = sg.filter(s => s.L >= minLen);
+  if (long.length) sg = long;
+  sg.forEach(s => {
+    const deg = Math.atan2(Math.abs(s.b[1] - s.a[1]), Math.abs(s.b[0] - s.a[0])) * 180 / Math.PI;
+    s.c = deg <= 20 ? 'H' : deg >= 70 ? 'V' : 'F';
+    s.k = s.c === 'H' ? (s.a[1] + s.b[1]) / 2 : s.c === 'V' ? (s.a[0] + s.b[0]) / 2 : 0;
+  });
+  // 水平な壁と垂直な壁の間に残った短いななめは、角の丸まりや、かき始めとかき終わりのずれとみなして落とす
+  const slip = diag * (diag < 260 ? .28 : .13);
+  sg = sg.filter((s, i) => {
+    if (s.c !== 'F' || s.L >= slip || sg.length < 4) return true;
+    const a = closed || i ? sg[(i + sg.length - 1) % sg.length] : null, b = closed || i < sg.length - 1 ? sg[(i + 1) % sg.length] : null;
+    return !(a && b && a.c !== 'F' && b.c !== 'F' && a.c !== b.c);
+  });
+  const join = (s, t) => ({ a: s.a, b: t.b, L: s.L + t.L, c: s.c, k: (s.k * s.L + t.k * t.L) / (s.L + t.L) });
+  for (let i = 0; i < sg.length - 1;){ if (sg[i].c !== 'F' && sg[i].c === sg[i + 1].c) sg.splice(i, 2, join(sg[i], sg[i + 1])); else i++; }
+  if (closed && sg.length > 2 && sg[0].c !== 'F' && sg[0].c === sg[sg.length - 1].c) sg[0] = join(sg.pop(), sg[0]);
+  // となりの部屋の壁と、だいたい同じ位置なら、そろえる
+  const other = segsOf(walls);
+  sg.forEach(s => {
+    const ax = s.c === 'H' ? 1 : s.c === 'V' ? 0 : -1; if (ax < 0) return;
+    let best = 20, k = s.k;
+    other.forEach(o => { if (Math.abs(o[0][ax] - o[1][ax]) < .5 && Math.abs(o[0][ax] - s.k) < best){ best = Math.abs(o[0][ax] - s.k); k = o[0][ax]; } });
+    s.k = Math.round(k);
+  });
+  sg.forEach(s => {
+    s.p = s.c === 'H' ? [s.a[0], s.k] : s.c === 'V' ? [s.k, s.a[1]] : s.a;
+    s.q = s.c === 'H' ? [s.b[0], s.k] : s.c === 'V' ? [s.k, s.b[1]] : s.b;
+    s.d = [s.q[0] - s.p[0], s.q[1] - s.p[1]];
+  });
+  const corner = (s, t) => {
+    const mid = [(s.q[0] + t.p[0]) / 2, (s.q[1] + t.p[1]) / 2], c = cross(s.p, s.d, t.p, t.d);
+    return c && hyp(c, mid) < Math.max(70, diag * .2) ? c : mid;
+  };
+  let pts;
+  if (closed){
+    pts = sg.map((s, i) => corner(sg[(i + sg.length - 1) % sg.length], s));
+    if (pts.length < 3 || area(pts) < 600) pts = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+  } else {
+    // 線の端が壁の近くなら、壁まで届かせる（はみ出しも切る）
+    const reach = (end, dir) => {
+      let best = 34, at = null;
+      other.forEach(o => {
+        const e = [o[1][0] - o[0][0], o[1][1] - o[0][1]], c = cross(end, dir, o[0], e); if (!c) return;
+        const t = ((c[0] - o[0][0]) * e[0] + (c[1] - o[0][1]) * e[1]) / (e[0] * e[0] + e[1] * e[1]), m = 12 / Math.hypot(e[0], e[1]);
+        if (t > -m && t < 1 + m && hyp(c, end) < best){ best = hyp(c, end); at = c; }
+      });
+      return at || end;
+    };
+    const z = sg[sg.length - 1];
+    pts = [reach(sg[0].p, sg[0].d)];
+    for (let i = 1; i < sg.length; i++) pts.push(corner(sg[i - 1], sg[i]));
+    pts.push(reach(z.q, z.d));
+  }
+  pts = pts.map(q => [Math.round(q[0]), Math.round(q[1])]).filter((q, i, a) => !i || hyp(q, a[i - 1]) > 2);
+  return pts.length < 2 ? null : { id: uid('m'), pts: pts, closed: closed };
+}
+
+/* 壁の近くに置いた出入口や手すりを、壁にくっつける */
+function stick(it, px, py){
+  const d = DEF[it.t]; if (!d.on) return;
+  let best = 36, hit = null;
+  segsOf(S.walls).forEach(s => {
+    const e = [s[1][0] - s[0][0], s[1][1] - s[0][1]], L2 = e[0] * e[0] + e[1] * e[1]; if (L2 < 1) return;
+    const t = clamp(((px - s[0][0]) * e[0] + (py - s[0][1]) * e[1]) / L2, 0, 1), q = [s[0][0] + e[0] * t, s[0][1] + e[1] * t], r = hyp(q, [px, py]);
+    if (r < best){ best = r; hit = { q: q, e: e, L: Math.sqrt(L2), s: s, t: t }; }
+  });
+  it.on = !!hit;
+  if (!hit){ it.x = px; it.y = py; return; }
+  const half = Math.min(it.w / 2 + 4, hit.L / 2), t = clamp(hit.t * hit.L, half, hit.L - half) / hit.L;
+  let a = Math.atan2(hit.e[1], hit.e[0]) * 180 / Math.PI; if (a > 90.01) a -= 180; if (a <= -89.99) a += 180;
+  it.x = hit.s[0][0] + hit.e[0] * t; it.y = hit.s[0][1] + hit.e[1] * t; it.rot = a;
+  if (d.on === 'side'){
+    const n = [-hit.e[1] / hit.L, hit.e[0] / hit.L], sd = (px - hit.q[0]) * n[0] + (py - hit.q[1]) * n[1] < 0 ? -1 : 1;
+    it.x += n[0] * 12 * sd; it.y += n[1] * 12 * sd; it.away = [n[0] * sd, n[1] * sd];
+  }
+}
+
+/* =========================================================
+   間取り図 4. 描く
+   ========================================================= */
+const pathOf = w => 'M' + w.pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L') + (w.closed ? 'Z' : '');
+const labelOf = it => DEF[it.t].text ? it.label : (it.label !== undefined ? it.label : (DEF[it.t].quiet || !S.names ? '' : DEF[it.t].n));
+const textW = (s, fs) => Array.from(s).reduce((n, c) => n + (c.charCodeAt(0) < 256 ? .58 : 1), 0) * fs;
+function halfOf(it){
+  const a = it.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  return [(it.w * c + it.h * s) / 2, (it.w * s + it.h * c) / 2];
+}
+function itemSVG(it){
+  const d = DEF[it.t], on = sel && sel.k === 'i' && sel.id === it.id, lb = labelOf(it);
+  let s = `<g data-i="${it.id}">`;
+  if (d.text){
+    const w = Math.max(30, textW(it.label || '文字', it.fs)) + 18, h = it.fs * 1.5;
+    if (on) s += `<g data-ui="sel">${R('sb', it.x - w / 2, it.y - h / 2, w, h, 8)}</g>`;
+    return s + `<text x="${f(it.x)}" y="${f(it.y + it.fs * .36)}" style="font-size:${f(it.fs)}px">${esc(it.label || '文字')}</text>` + R('hit', it.x - w / 2, it.y - h / 2 - 5, w, h + 10) + '</g>';
+  }
+  const fl = it.flip || 0, sx = d.flips === 4 && (fl & 1) ? -1 : 1, sy = d.flips === 4 ? (fl & 2 ? -1 : 1) : (fl ? -1 : 1);
+  const gy = it.t === 'door' ? -it.w * sy : 0;   // ドアは壁の線から片側へふくらむ
+  const top = it.t === 'door' ? Math.min(0, gy) : -it.h / 2, hh = it.t === 'door' ? it.w : it.h;
+  s += `<g transform="translate(${f(it.x)},${f(it.y)}) rotate(${f(it.rot)})">`;
+  if (on) s += `<g data-ui="sel">${R('sb', -it.w / 2 - 9, top - 9, it.w + 18, hh + 18, 8)}</g>`;
+  s += `<g transform="scale(${sx},${sy})">${d.g(it.w, it.h)}</g>`;
+  const px = Math.max(0, 44 - it.w) / 2, py = Math.max(0, 44 - hh) / 2;
+  s += R('hit', -it.w / 2 - px, top - py, it.w + px * 2, hh + py * 2);
+  s += '</g>';
+  if (lb){
+    const half = halfOf(it), max = half[0] * 2 - 8;
+    const fs = 18, r = it.rot * Math.PI / 180, n = !it.on ? null : it.t === 'genkan' ? [Math.sin(r) * sy, -Math.cos(r) * sy] : it.away;
+    let x = it.x, y = it.y + fs * .36;
+    if (d.at === 'in' && textW(lb, fs) <= max + 14) { /* 中に入る */ }
+    else if (n){ const k = 20 + Math.abs(n[0]) * textW(lb, fs) / 2 + Math.abs(n[1]) * fs * .6; x += n[0] * k; y += n[1] * k; }
+    else y = it.y + half[1] + fs + 3;
+    s += `<text class="${d.red ? 'rt' : ''}" x="${f(x)}" y="${f(y)}" style="font-size:${f(fs)}px">${esc(lb)}</text>`;
+  }
+  return s + '</g>';
+}
+function content(){
+  let s = '';
+  S.walls.forEach(w => { if (w.closed) s += `<path class="rm" d="${pathOf(w)}"/>`; });
+  S.walls.forEach(w => {
+    const on = sel && sel.k === 'w' && sel.id === w.id;
+    s += `<g data-w="${w.id}">` + (on ? `<path data-ui="sel" class="sw" d="${pathOf(w)}"/>` : '') + `<path class="wl" d="${pathOf(w)}"/><path class="wh" d="${pathOf(w)}"/></g>`;
+  });
+  const z = it => DEF[it.t].text ? 3 : DEF[it.t].on === 'line' ? 1 : it.t === 'care' ? 2.5 : 2;
+  S.items.slice().sort((a, b) => z(a) - z(b)).forEach(it => { s += itemSVG(it); });
+  return s;
+}
+const unit = () => view.w / Math.max(1, stage.clientWidth);   // 画面1pxぶんの長さ
+function handles(){
+  const o = selObj(); if (!o || mode !== 'sel') return '';
+  const r = 13 * unit(), hr = 26 * unit(), dot = (x, y, a) => `<g data-ui="sel" ${a}><circle class="hit" cx="${f(x)}" cy="${f(y)}" r="${f(hr)}"/><circle class="hd" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"/></g>`;
+  if (sel.k === 'w') return o.pts.map((p, i) => dot(p[0], p[1], `data-c="${i}"`)).join('');
+  if (DEF[o.t].text) return '';
+  const a = o.rot * Math.PI / 180, x = o.w / 2 + 9, y = DEF[o.t].thin ? 0 : o.h / 2 + 9;
+  return dot(o.x + x * Math.cos(a) - y * Math.sin(a), o.y + x * Math.sin(a) + y * Math.cos(a), 'data-size="1"');
+}
+function render(){
+  const r = stage.getBoundingClientRect(); if (r.width > 10) view.h = view.w * r.height / r.width;
+  sheet.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(f).join(' '));
+  sheet.innerHTML = `<style>${CSS}</style><g id="m-content">${content()}</g>${handles()}` + (pen ? `<path class="pen" d="M${pen.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}"/>` : '');
+  sheet.setAttribute('class', 'mz ' + (arm ? 'put' : mode));
+}
+function sync(){
+  const o = selObj(); if (!o) sel = null;
+  $('m-mode-draw').setAttribute('aria-pressed', String(mode === 'draw' && !arm)); $('m-mode-sel').setAttribute('aria-pressed', String(mode === 'sel' && !arm));
+  document.querySelectorAll('[data-arm]').forEach(b => b.setAttribute('aria-pressed', String(arm === ARMS[+b.dataset.arm])));
+  $('m-start').hidden = !blankNow() || !!pen || !!arm;
+  $('m-hint').className = 'm-hint' + (arm ? ' put' : '');
+  $('m-hint').textContent = arm ? '「' + arm.name + '」を置きたい場所をタップ'
+    : mode === 'draw' ? '指でざっくりなぞると、まっすぐに整います' : o ? (sel.k === 'w' ? '丸い印を動かすと、大きさが変わります' : '動かしたい場所へドラッグ') : '直したい物や線をタップ';
+  $('m-selbar').hidden = !o || mode !== 'sel' || !!arm;
+  if (o){
+    const wall = sel.k === 'w', d = wall ? {} : DEF[o.t], inp = $('m-s-text');
+    $('m-s-textwrap').hidden = wall; $('m-s-rot').hidden = wall || !!d.text; $('m-s-copy').hidden = wall;
+    $('m-s-rot').textContent = d.flips && o.on ? '向き' : '回す';
+    if (!wall && document.activeElement !== inp) inp.value = o.label !== undefined ? o.label : d.quiet ? '' : d.n;
+  }
+  $('m-sw-names').checked = S.names;
+}
+function refresh(){ sync(); render(); save(); host.sync(); }
+let toastT = null;
+function toast(m){ const t = $('m-toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2200); }
+function setMode(m){ mode = m; arm = null; if (m === 'draw') sel = null; refresh(); }
+
+/* =========================================================
+   間取り図 5. 左のボタン
+   ========================================================= */
+const ARMS = [];
+$('m-palette').innerHTML = GROUPS.map(g => `<details${g[2] ? ' open' : ''}><summary>${g[0]}</summary><div class="chips">` + g[1].map(e => {
+  const o = typeof e === 'string' ? { t: e } : e, d = DEF[o.t], name = o.b || d.b || o.label || d.n;
+  ARMS.push({ t: o.t, label: o.label, name: name, memo: o.memo });
+  const k = ARMS.length - 1;
+  if (d.text) return `<button class="chip" type="button" data-arm="${k}" aria-pressed="false">${name}</button>`;
+  const h = o.t === 'door' ? d.w : d.h, m = Math.max(d.w * 44 / 52, h, 40) / 2 + 6, cy = o.t === 'door' ? -h / 2 : 0;
+  return `<button class="chip st" type="button" data-arm="${k}" aria-pressed="false"><svg class="mz" viewBox="${f(-m * 52 / 44)} ${f(cy - m)} ${f(m * 104 / 44)} ${f(m * 2)}" aria-hidden="true">${d.g(d.w, d.h)}</svg><span>${name.replace(/^(ポータブル|トイレ用|シャワー|置き型|突っ張り)/, '$1<wbr>')}</span></button>`;
+}).join('') + '</div></details>').join('');
+$('m-palette').addEventListener('click', e => {
+  const b = e.target.closest('[data-arm]'); if (!b) return;
+  const a = ARMS[+b.dataset.arm]; arm = arm === a ? null : a; sel = null; refresh();
+});
+$('m-mode-draw').addEventListener('click', () => setMode('draw'));
+$('m-mode-sel').addEventListener('click', () => setMode('sel'));
+
+function put(a, x, y){
+  const d = DEF[a.t], it = d.text ? { id: uid('m'), t: a.t, x: x, y: y, label: a.label, fs: a.memo || !a.label ? 20 : 24 } : { id: uid('m'), t: a.t, x: x, y: y, w: d.w, h: d.h, rot: 0 };
+  S.items.push(it); if (!d.text) stick(it, x, y);
+  sel = { k: 'i', id: it.id }; arm = null; mode = 'sel';
+  return it;
+}
+
+/* =========================================================
+   間取り図 6. 指・ペン・マウス
+   ========================================================= */
+const ptr = new Map();
+let drag = null, pinch = null, penDown = false;
+const toDoc = (cx, cy) => { const r = stage.getBoundingClientRect(), u = view.w / r.width; return [view.x + (cx - r.left) * u, view.y + (cy - r.top) * u]; };
+function startPinch(){
+  // 2本指になったら、かきかけの線や置きかけの物は取り消して、図を動かす操作に切り替える
+  if (drag && drag.k === 'item' && drag.fresh){ load(host.pop()); sel = null; arm = drag.fresh; mode = drag.mode; }
+  drag = null; pen = null;
+  const p = Array.from(ptr.values()).slice(0, 2);
+  pinch = { d: Math.max(20, hyp(p[0], p[1])), at: toDoc((p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2), w: view.w };
+  refresh();
+}
+sheet.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  if (penDown && e.pointerType === 'touch') return;      // ペンでかいている間は、紙に置いた手を無視する
+  if (e.pointerType === 'pen'){ penDown = true; ptr.clear(); pinch = null; }
+  e.preventDefault();
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  try { sheet.setPointerCapture(e.pointerId); } catch (err) { /* 古いブラウザ */ }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptr.size === 2){ startPinch(); return; }
+  if (ptr.size > 2) return;
+  const at = toDoc(e.clientX, e.clientY), t = e.target, q = s => t.closest ? t.closest(s) : null;
+  const base = { id: e.pointerId, s: [e.clientX, e.clientY], at: at, moved: false };
+  if (arm){ const a = arm, m = mode; snap(); const it = put(a, at[0], at[1]); drag = Object.assign(base, { k: 'item', o: it, dx: 0, dy: 0, fresh: a, mode: m, snapped: true }); refresh(); return; }
+  if (mode === 'draw'){ pen = [at]; const g = q('[data-i]'), w = q('[data-w]'); drag = Object.assign(base, { k: 'pen', hit: g ? { k: 'i', id: g.dataset.i } : w ? { k: 'w', id: w.dataset.w } : null }); sync(); return; }
+  const c = q('[data-c]'), z = q('[data-size]'), g = q('[data-i]'), w = q('[data-w]');
+  if (c) drag = Object.assign(base, { k: 'corner', o: selObj(), i: +c.dataset.c });
+  else if (z) drag = Object.assign(base, { k: 'size', o: selObj() });
+  else if (g){ sel = { k: 'i', id: g.dataset.i }; const o = selObj(); drag = Object.assign(base, { k: 'item', o: o, dx: o.x - at[0], dy: o.y - at[1] }); refresh(); }
+  else if (w){ sel = { k: 'w', id: w.dataset.w }; const o = selObj(); drag = Object.assign(base, { k: 'wall', o: o, p0: o.pts.map(p => p.slice()) }); refresh(); }
+  else drag = Object.assign(base, { k: 'pan', v: [view.x, view.y] });
+});
+/* 角を動かすと、となりの角も一緒に動いて、まっすぐな壁はまっすぐなまま伸び縮みする */
+function moveCorner(o, i, x, y){
+  const n = o.pts.length, p = o.pts[i];
+  [i - 1, i + 1].forEach(j => {
+    if (!o.closed && (j < 0 || j >= n)) return;
+    const q = o.pts[(j + n) % n];
+    if (Math.abs(q[1] - p[1]) < .6) q[1] = y; else if (Math.abs(q[0] - p[0]) < .6) q[0] = x;
+  });
+  o.pts[i] = [x, y];
+}
+sheet.addEventListener('pointermove', e => {
+  if (!ptr.has(e.pointerId)) return;
+  ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch && ptr.size >= 2){
+    const p = Array.from(ptr.values()).slice(0, 2), r = stage.getBoundingClientRect();
+    view.w = clamp(pinch.w * pinch.d / Math.max(20, hyp(p[0], p[1])), 200, 8000);
+    const u = view.w / r.width; view.x = pinch.at[0] - ((p[0][0] + p[1][0]) / 2 - r.left) * u; view.y = pinch.at[1] - ((p[0][1] + p[1][1]) / 2 - r.top) * u;
+    render(); return;
+  }
+  if (!drag || drag.id !== e.pointerId) return;
+  const at = toDoc(e.clientX, e.clientY);
+  if (!drag.moved && hyp([e.clientX, e.clientY], drag.s) < (drag.k === 'pen' ? 3 : 6)) return;
+  if (!drag.moved){ drag.moved = true; if (!drag.snapped && drag.k !== 'pen' && drag.k !== 'pan') snap(); }
+  const o = drag.o;
+  if (drag.k === 'pen'){
+    const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    (ev.length ? ev : [e]).forEach(v => { const q = toDoc(v.clientX, v.clientY); if (hyp(q, pen[pen.length - 1]) > 2) pen.push(q); });
+  } else if (drag.k === 'pan'){ const u = unit(); view.x = drag.v[0] - (e.clientX - drag.s[0]) * u; view.y = drag.v[1] - (e.clientY - drag.s[1]) * u; }
+  else if (drag.k === 'item'){ o.x = at[0] + drag.dx; o.y = at[1] + drag.dy; if (!DEF[o.t].text) stick(o, o.x, o.y); }
+  else if (drag.k === 'wall') o.pts = drag.p0.map(p => [Math.round(p[0] + at[0] - drag.at[0]), Math.round(p[1] + at[1] - drag.at[1])]);
+  else if (drag.k === 'corner') moveCorner(o, drag.i, Math.round(at[0]), Math.round(at[1]));
+  else if (drag.k === 'size'){
+    const a = -o.rot * Math.PI / 180, dx = at[0] - o.x, dy = at[1] - o.y, x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a);
+    o.w = clamp((Math.abs(x) - 9) * 2, 24, 1200); if (!DEF[o.t].thin) o.h = clamp((Math.abs(y) - 9) * 2, 20, 1200);
+  }
+  render();
+});
+function up(e){
+  if (e.pointerType === 'pen') penDown = false;
+  if (!ptr.delete(e.pointerId)) return;
+  if (pinch){ if (ptr.size < 2){ pinch = null; ptr.clear(); save(); } return; }
+  if (!drag || drag.id !== e.pointerId) return;
+  const d = drag, raw = pen; drag = null; pen = null;
+  if (d.k === 'pen'){
+    const w = e.type === 'pointerup' && raw.length > 2 ? tidy(raw, S.walls) : null;
+    if (w){ snap(); S.walls.push(w); }
+    else if (e.type === 'pointerup' && !d.moved && d.hit){ mode = 'sel'; sel = d.hit; }   // かくモードでも、物をタップしたら選べる
+  } else if (d.k === 'pan' && !d.moved) sel = null;
+  refresh();
+  if (d.fresh && DEF[d.o.t].text && (!d.fresh.label || d.fresh.memo)){ $('m-s-text').focus(); $('m-s-text').select(); }
+}
+sheet.addEventListener('pointerup', up);
+sheet.addEventListener('pointercancel', up);
+sheet.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
+['gesturestart', 'touchmove'].forEach(n => sheet.addEventListener(n, e => e.preventDefault(), { passive: false }));
+
+function zoom(k, cx, cy){
+  const r = stage.getBoundingClientRect(); if (cx === undefined){ cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  const p = toDoc(cx, cy); view.w = clamp(view.w * k, 200, 8000);
+  const u = view.w / r.width; view.x = p[0] - (cx - r.left) * u; view.y = p[1] - (cy - r.top) * u; render(); save();
+}
+function fit(){
+  const r = stage.getBoundingClientRect(), b = $('m-content').getBBox();
+  if (!b.width && !b.height) view = { x: -450, y: -350, w: 900, h: 700 };
+  else {
+    const top = 76, bot = 82, u = Math.max((b.width + 50) / r.width, (b.height + 30) / Math.max(120, r.height - top - bot), .45);
+    view.w = u * r.width; view.x = b.x + b.width / 2 - view.w / 2; view.y = b.y + b.height / 2 - ((r.height - top - bot) / 2 + top) * u;
+  }
+  render(); save();
+}
+$('m-z-in').addEventListener('click', () => zoom(1 / 1.25));
+$('m-z-out').addEventListener('click', () => zoom(1.25));
+$('m-z-fit').addEventListener('click', fit);
+
+/* =========================================================
+   間取り図 7. 選んだ物を直す
+   ========================================================= */
+function edit(fn){ const o = selObj(); if (!o) return; snap(); fn(o); refresh(); }
+const scale = k => edit(o => {
+  if (sel.k === 'w'){
+    const xs = o.pts.map(p => p[0]), ys = o.pts.map(p => p[1]), c = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    o.pts = o.pts.map(p => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]);
+  } else if (DEF[o.t].text) o.fs = clamp(o.fs * k, 14, 90);
+  else { o.w = clamp(o.w * k, 24, 1200); if (!DEF[o.t].thin) o.h = clamp(o.h * k, 20, 1200); }
+});
+$('m-s-big').addEventListener('click', () => scale(1.15));
+$('m-s-small').addEventListener('click', () => scale(1 / 1.15));
+$('m-s-rot').addEventListener('click', () => edit(o => { const d = DEF[o.t]; if (d.flips && o.on) o.flip = ((o.flip || 0) + 1) % d.flips; else o.rot = (o.rot + 45) % 360; }));
+$('m-s-copy').addEventListener('click', () => edit(o => { const c = Object.assign({}, o, { id: uid('m'), x: o.x + 36, y: o.y + 36, on: false }); S.items.push(c); sel = { k: 'i', id: c.id }; }));
+function del(){ if (!selObj()) return; edit(o => { if (sel.k === 'w') S.walls = S.walls.filter(w => w !== o); else S.items = S.items.filter(i => i !== o); sel = null; }); toast('消しました。「元に戻す」で戻せます'); }
+$('m-s-del').addEventListener('click', del);
+let typing = null;
+$('m-s-text').addEventListener('focus', () => { typing = null; });
+$('m-s-text').addEventListener('input', e => { const o = selObj(); if (!o || sel.k !== 'i') return; if (typing !== o.id){ snap(); typing = o.id; } o.label = e.target.value; render(); sync(); save(); });
+$('m-s-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); });
+$('m-sw-names').addEventListener('change', e => { snap(); S.names = e.target.checked; refresh(); });
+
+function clear(){
+  if (blankNow()) return false;
+  S.walls = []; S.items = []; sel = null; mode = 'draw'; arm = null; refresh(); fit(); return true;
+}
+
+/* =========================================================
+   間取り図 8. 例
+   ========================================================= */
+function sample(){
+  snap();
+  const wall = (...p) => ({ id: uid('m'), pts: p, closed: p.length > 2 });
+  const it = (t, x, y, o) => Object.assign({ id: uid('m'), t: t, x: x, y: y, w: DEF[t].w, h: DEF[t].h, rot: 0 }, o);
+  const tx = (l, x, y) => ({ id: uid('m'), t: 'text', x: x, y: y, label: l, fs: 24 });
+  S.walls = [wall([-430, -300], [-60, -300], [-60, 60], [-430, 60]), wall([-60, -300], [170, -300], [170, -100], [-60, -100]), wall([170, -300], [430, -300], [430, -100], [170, -100]),
+    wall([-60, 60], [-60, 330], [430, 330], [430, 60]), wall([-60, -100], [430, -100], [430, 60], [-60, 60])];
+  S.items = [tx('本人の部屋', -300, -262), tx('トイレ', 0, -262), tx('浴室', 232, -262), tx('リビング', 180, 102), tx('廊下', 170, 20),
+    it('kbed', -360, -110), it('portable', -190, -140), it('okirail', -250, 0, { w: 70, h: 44 }), it('door', -60, -20, { rot: 90, on: true, flip: 2 }), it('window', -245, -300, { on: true }),
+    it('toilet', 100, -240, { label: '' }), it('rail', 158, -175, { rot: 90, w: 80, on: true, away: [-1, 0] }), it('slide', 40, -100, { w: 100, on: true }), it('bath', 378, -200, { h: 130 }), it('shower', 262, -205), it('slide', 250, -100, { w: 100, on: true }),
+    it('step', 250, -76, { w: 90, label: '段差5cm' }), it('table', 150, 200), it('chair', 150, 270, { rot: 180 }), it('sofa', 330, 285, { w: 150 }), it('tv', 330, 85, { w: 90 }),
+    it('genkan', 430, -20, { rot: 90, on: true, flip: 0 }), it('care', 40, -20, { label: '夜間つまずきやすい' }), it('slide', 60, 60, { w: 110, on: true })];
+  mode = 'sel'; sel = null; arm = null; refresh(); fit();
+}
+$('m-b-sample').addEventListener('click', sample);
+
+/* =========================================================
+   間取り図 9. PDF・画像で書き出すための絵にする
+   ========================================================= */
+function raster(){
+  return new Promise(done => {
+    if (blankNow()){ done(null); return; }
+    render();
+    const b = $('m-content').getBBox(), pad = 26, x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2;
+    const c = document.createElementNS(NS, 'svg');
+    c.setAttribute('xmlns', NS); c.setAttribute('class', 'mz'); c.setAttribute('viewBox', [x, y, w, h].map(f).join(' ')); c.setAttribute('width', Math.round(w)); c.setAttribute('height', Math.round(h));
+    c.innerHTML = `<style>${CSS}</style><rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="#fff"/>` + $('m-content').innerHTML;
+    c.querySelectorAll('[data-ui="sel"]').forEach(n => n.remove());
+    const img = new Image();
+    img.onload = () => {
+      const k = clamp(2400 / Math.max(w, h), .5, 4), cv = document.createElement('canvas');
+      cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); done(cv);
+    };
+    img.onerror = () => done(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  });
+}
+
+return {
+  data: () => S, view: () => view, load: load, raster: raster, clear: clear, sample: sample, toast: toast, blank: blankNow,
+  render: render, refresh: refresh, del: del,
+  cancel: () => { arm = null; sel = null; refresh(); },
+  show: () => { arm = null; sel = null; mode = blankNow() ? 'draw' : 'sel'; refresh(); }
+};
+})({
+  snapshot: snapshot, save: save, pop: () => JSON.parse(hist.pop()).madori,
+  sync: () => { $('btn-undo').disabled = hist.length === 0; }
+});
+
+/* =========================================================
    10. 立ち上げ
    ========================================================= */
 if (!load()) loadSample();
+const startMode = S.mode;
+if (startMode === 'madori') S.mode = 'geno';   // ほかの図の下地を先に作っておく（PDFでまとめて書き出すときに使う）
+MD.render();
 render();
 syncPanels();
 fit();
+if (startMode === 'madori'){ S.mode = 'madori'; syncPanels(); MD.show(); }
 
 let roTimer = null;
 if (window.ResizeObserver){
